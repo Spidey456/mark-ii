@@ -1,0 +1,141 @@
+// Esquema de Mark II. Cada `model` es una tabla de PostgreSQL.
+//
+// Principio multiusuario: TODA tabla tiene `user_id`, y las relaciones entre tablas usan
+// claves foráneas COMPUESTAS (user_id, id). Así la base misma rechaza que un registro de un
+// usuario apunte a un registro de otro, aunque un bug olvidara validarlo.
+//
+// Prisma no permite relaciones opcionales compuestas que compartan una columna obligatoria
+// (user_id). Para la cuenta destino de una transferencia y la categoría se usa una columna
+// "espejo" (to_account_user_id, category_user_id) que un CHECK obliga a ser igual a user_id.
+//
+// Reglas que Prisma no sabe expresar (CHECK, RLS) están escritas a mano en
+// prisma/migrations/*/migration.sql.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountType {
+  cash
+  bank
+  savings
+  wallet
+  other
+
+  @@map("account_type")
+}
+
+enum CategoryKind {
+  income
+  expense
+
+  @@map("category_kind")
+}
+
+enum TransactionKind {
+  income
+  expense
+  transfer
+
+  @@map("transaction_kind")
+}
+
+/// Configuración personal. Se crea en la bienvenida, cuando el usuario elige su moneda.
+model Profile {
+  userId      String    @id @map("user_id") @db.Uuid
+  displayName String?   @map("display_name") @db.VarChar(60)
+  /// ISO 4217 ("USD", "NIO", "EUR"…).
+  currency    String    @db.Char(3)
+  /// Zona horaria IANA ("America/Managua"): define qué día es "hoy" para el usuario.
+  timezone    String    @db.VarChar(64)
+  /// null mientras no termine (o salte) la bienvenida.
+  onboardedAt DateTime? @map("onboarded_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("profiles")
+}
+
+/// Dónde está el dinero: efectivo, banco, billetera digital…
+model Account {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  name           String      @db.VarChar(60)
+  type           AccountType
+  currency       String      @db.Char(3)
+  /// Saldo al abrir la cuenta en la app. El saldo actual NO se guarda: se calcula.
+  initialBalance Decimal     @default(0) @map("initial_balance") @db.Decimal(14, 2)
+  openedOn       DateTime    @map("opened_on") @db.Date
+  description    String?     @db.VarChar(200)
+  archivedAt     DateTime?   @map("archived_at") @db.Timestamptz(6)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  outgoing Transaction[] @relation("TransactionAccount")
+  incoming Transaction[] @relation("TransactionToAccount")
+
+  @@unique([userId, id])
+  @@index([userId])
+  @@map("accounts")
+}
+
+/// Categorías creadas por el usuario. No hay lista fija.
+model Category {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  kind       CategoryKind
+  name       String       @db.VarChar(40)
+  /// Emoji o clave de ícono, opcional.
+  icon       String?      @db.VarChar(16)
+  /// Clave de color de la paleta (no un hex libre), opcional.
+  color      String?      @db.VarChar(16)
+  archivedAt DateTime?    @map("archived_at") @db.Timestamptz(6)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  transactions Transaction[]
+
+  @@unique([userId, id])
+  @@index([userId, kind])
+  @@map("categories")
+}
+
+/// El libro contable. Un ingreso, un gasto o una transferencia entre cuentas propias.
+model Transaction {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String          @map("user_id") @db.Uuid
+  kind       TransactionKind
+  occurredOn DateTime        @map("occurred_on") @db.Date
+  /// Siempre positivo; el `kind` dice hacia dónde va el dinero.
+  amount     Decimal         @db.Decimal(14, 2)
+
+  accountId String  @map("account_id") @db.Uuid
+  account   Account @relation("TransactionAccount", fields: [userId, accountId], references: [userId, id], onDelete: Restrict)
+
+  /// Solo en transferencias: la cuenta que recibe.
+  toAccountUserId String?  @map("to_account_user_id") @db.Uuid
+  toAccountId     String?  @map("to_account_id") @db.Uuid
+  toAccount       Account? @relation("TransactionToAccount", fields: [toAccountUserId, toAccountId], references: [userId, id], onDelete: Restrict)
+
+  /// Opcional en ingresos y gastos; nunca en transferencias.
+  categoryUserId String?   @map("category_user_id") @db.Uuid
+  categoryId     String?   @map("category_id") @db.Uuid
+  category       Category? @relation(fields: [categoryUserId, categoryId], references: [userId, id], onDelete: Restrict)
+
+  description String?  @db.VarChar(120)
+  note        String?  @db.VarChar(500)
+  /// Identificador que genera el formulario: un doble envío no crea dos registros.
+  clientRef   String?  @map("client_ref") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, clientRef])
+  @@index([userId, occurredOn])
+  @@index([userId, accountId, occurredOn])
+  @@index([userId, categoryId])
+  @@map("transactions")
+}
