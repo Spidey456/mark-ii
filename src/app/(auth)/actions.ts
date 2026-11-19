@@ -50,6 +50,19 @@ function friendly(error: AuthError): AuthFormState {
         error: null,
         fields: { password: "Choose a stronger password." },
       };
+    // El correo de Supabase gratuito (sin SMTP propio) solo entrega a los miembros de tu
+    // organización en Supabase: cualquier otra dirección se rechaza con este código.
+    case "email_address_not_authorized":
+      return {
+        error:
+          "We can't send email to that address yet — our email service is still in test mode.",
+        fields: {},
+      };
+    case "email_address_invalid":
+      return {
+        error: null,
+        fields: { email: "That email address isn't valid." },
+      };
     case "provider_disabled":
       return { error: "Google sign-in isn't enabled yet.", fields: {} };
     default:
