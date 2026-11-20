@@ -40,12 +40,20 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   );
 }
 
+/** Avisos que llegan por la URL: errores (?error=) o buenas noticias (?notice=). */
+const NOTICES: Record<string, string> = {
+  confirmed:
+    "If you just confirmed your email, you're all set — sign in to continue.",
+};
+
 async function ErrorNotice({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { error } = await searchParams;
+  const { error, notice } = await searchParams;
   const message = typeof error === "string" ? MESSAGES[error] : undefined;
-  return message ? <Notice tone="error">{message}</Notice> : null;
+  if (message) return <Notice tone="error">{message}</Notice>;
+  const good = typeof notice === "string" ? NOTICES[notice] : undefined;
+  return good ? <Notice tone="success">{good}</Notice> : null;
 }

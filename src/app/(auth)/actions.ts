@@ -159,7 +159,7 @@ export async function requestPasswordReset(
   if (!supabase) return NOT_CONFIGURED;
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${siteUrl()}/auth/confirm`,
+    redirectTo: `${siteUrl()}/auth/recover`,
   });
   if (
     error?.code === "over_email_send_rate_limit" ||

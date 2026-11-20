@@ -108,8 +108,12 @@ privilegios y políticas RLS por usuario. Añade una quinta capa a costa de comp
 ## 5. Autenticación
 
 - **Registro** con correo + contraseña → correo de confirmación → `/auth/confirm` → bienvenida.
+  Con las plantillas por defecto de Supabase el enlace trae `?code=` (PKCE): abre sesión solo en
+  el navegador donde te registraste; en otro, el correo igual queda confirmado y basta iniciar
+  sesión. Con plantillas propias (SMTP) se usa `token_hash`, que funciona en cualquier dispositivo.
 - **Google** → `/auth/callback` (flujo PKCE) → bienvenida.
-- **Recuperar contraseña** → correo → `/auth/confirm` → `/reset-password`.
+- **Recuperar contraseña** → correo → `/auth/recover` → `/reset-password` (mismo navegador con las
+  plantillas por defecto).
 - **Bienvenida (onboarding)**, ligera y saltable: nombre + moneda (zona horaria detectada
   sola) → primera cuenta (opcional) → categorías sugeridas que el usuario _elige_ (opcional).
   Nada se crea sin una acción del usuario.

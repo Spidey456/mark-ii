@@ -35,65 +35,38 @@ En la carpeta `mark-ii`: `Copy-Item .env.example .env.local` y `notepad .env.loc
   - `http://localhost:3000/**`
   - `http://192.168.1.15:3000/**` (para probar desde el celular)
 
-**Emails → Templates.** Solo se modifican **dos** plantillas: _Confirm signup_ y _Reset
-Password_. Las demás (_Magic Link_, _Change Email Address_, _Invite user_, _Reauthentication_)
-la app no las usa y se dejan como están.
+**Emails → Templates: no hace falta cambiar nada.** La app funciona con las plantillas por
+defecto de Supabase (`{{ .ConfirmationURL }}`). En proyectos gratuitos, Supabase no permite
+editarlas sin SMTP propio.
 
-Los enlaces llevan a `/auth/confirm` con `token_hash`: así funcionan aunque abras el correo
-en otro dispositivo. `{{ .RedirectTo }}` vale `SITE_URL/auth/confirm` (lo envía la app), así
-que la misma plantilla sirve en tu computadora y en producción. Requisito: esa dirección
-debe estar permitida en _Redirect URLs_; si no, Supabase usa el _Site URL_ sin la ruta y el
-enlace no llega a `/auth/confirm`.
+Cómo funciona con las plantillas por defecto:
 
-_Confirm signup_ — Subject: `Confirm your email for Mark II` — Body:
+1. El enlace del correo abre `https://<proyecto>.supabase.co/auth/v1/verify?...`. Supabase
+   verifica el token **ahí mismo** (en el registro, el correo queda confirmado en este paso).
+2. Supabase redirige a la app con `?code=…`: a `/auth/confirm` (registro) o a
+   `/auth/recover` (recuperar contraseña). Ambas rutas están cubiertas por `http://localhost:3000/**`.
+3. La app cambia el `code` por una sesión con **PKCE**: solo funciona si trae el secreto que
+   quedó en una cookie del navegador donde pediste el correo. Un enlace interceptado no sirve
+   en otro navegador.
 
-```html
-<h2>Confirm your email</h2>
-<p>
-  Tap the button below to confirm your email and start setting up your Mark II
-  space.
-</p>
-<p>
-  <a
-    href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email"
-    style="display:inline-block;padding:12px 24px;border-radius:999px;background:#5B4CF0;color:#ffffff;font-weight:600;text-decoration:none"
-  >
-    Confirm my email
-  </a>
-</p>
-<p>If you didn't sign up for Mark II, you can ignore this email.</p>
-```
+| Abres el enlace…                | Registro                                                  | Recuperar contraseña                         |
+| ------------------------------- | --------------------------------------------------------- | -------------------------------------------- |
+| En el mismo navegador           | Sesión abierta → bienvenida                               | Sesión abierta → elegir nueva contraseña     |
+| En otro navegador o dispositivo | El correo ya quedó confirmado → aviso para iniciar sesión | Aviso: pedir el enlace desde ese dispositivo |
+| Vencido o ya usado              | Aviso de enlace vencido                                   | Aviso de enlace vencido                      |
 
-_Reset Password_ — Subject: `Reset your Mark II password` — Body:
+**Con SMTP propio (más adelante)** se pueden personalizar las plantillas para que los enlaces
+funcionen en cualquier dispositivo; las rutas ya aceptan ese formato (`token_hash`):
 
-```html
-<h2>Reset your password</h2>
-<p>
-  Someone asked to reset the password for your Mark II account. If it was you,
-  tap the button below to choose a new one.
-</p>
-<p>
-  <a
-    href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery"
-    style="display:inline-block;padding:12px 24px;border-radius:999px;background:#5B4CF0;color:#ffffff;font-weight:600;text-decoration:none"
-  >
-    Choose a new password
-  </a>
-</p>
-<p>
-  If you didn't ask for this, ignore this email — your password won't change.
-</p>
-```
-
-Cada enlace sirve **una sola vez**. Su duración la define _Email OTP Expiration_ en
-Authentication → Sign In / Providers → Email.
+- _Confirm signup_: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`
+- _Reset Password_: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`
 
 **Correo: SMTP propio o el de Supabase.** El servicio de correo incluido en Supabase es solo
 para pruebas: **entrega únicamente a direcciones que son miembros de tu organización en
 Supabase** y tiene un límite muy bajo de correos por hora (el valor actual está en
 Authentication → Rate Limits). Para la Fase 1 basta: regístrate con el mismo correo con el que
-entras a Supabase. Para que otras personas se registren hace falta SMTP propio (Fase 5, o
-antes si quieres invitar a alguien a probar). El login con Google no envía correos.
+entras a Supabase. Para que otras personas se registren hace falta SMTP propio. El login con
+Google no envía correos.
 
 ## 4. Google (Continuar con Google)
 
