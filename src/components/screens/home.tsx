@@ -11,6 +11,7 @@ import {
   changeLabel,
   greeting,
   money,
+  monthLabel,
   percent,
   previousLabel,
   relativeDue,
@@ -18,17 +19,21 @@ import {
 } from "@/lib/format";
 import { href, periodHref } from "@/lib/view";
 import { TrendChart, type TrendPoint } from "../charts";
+import { InfoTip } from "../info-tip";
 import {
   IconArrowDown,
   IconArrowUp,
   IconBank,
   IconCard,
   IconCash,
+  IconCheck,
+  IconChevronRight,
   IconDots,
   IconList,
   IconPiggy,
   IconPlus,
   IconRepeat,
+  IconSparkles,
   IconTarget,
   IconTransfer,
   IconWallet,
@@ -44,9 +49,19 @@ import {
 } from "../plan-cards";
 import { SpendingBars } from "../spending-bars";
 import { TransactionList, type TransactionItem } from "../transaction-list";
-import { Card, CardTitle, EmptyState, LinkButton, Stat } from "../ui";
+import {
+  Card,
+  CardTitle,
+  EmptyState,
+  LinkButton,
+  ProgressBar,
+  Stat,
+} from "../ui";
 
 export interface HomeData {
+  /** ¿Ya registró algún movimiento? ¿Tiene presupuesto o meta? (guía de primeros pasos) */
+  hasTransactions: boolean;
+  hasPlan: boolean;
   totals: { income: string; expenses: string; net: string };
   changes: { income: number | null; expenses: number | null };
   savingsRate: number | null;
@@ -89,6 +104,104 @@ export interface HomeData {
   }[];
 }
 
+/** Una frase que resume el período en lenguaje simple. */
+function summarize({
+  data,
+  period,
+  currentMonth,
+  currency,
+  hasAccounts,
+}: {
+  data: HomeData;
+  period: Period;
+  currentMonth: Month;
+  currency: string;
+  hasAccounts: boolean;
+}): string {
+  if (!hasAccounts) {
+    return "Let's get your money organized — it only takes a minute.";
+  }
+  const when =
+    period.kind === "month"
+      ? period.month === currentMonth
+        ? "this month"
+        : `in ${monthLabel(period.month)}`
+      : period.kind === "year"
+        ? `in ${period.year}`
+        : "in this period";
+  if (data.totals.income === "0.00" && data.totals.expenses === "0.00") {
+    return `Nothing logged ${when} yet — add your first one with the + button.`;
+  }
+  let text = `You've earned ${money(data.totals.income, currency)} and spent ${money(data.totals.expenses, currency)} ${when}.`;
+  const budget = data.budget?.usage.overall;
+  if (budget) {
+    text +=
+      budget.status === "over"
+        ? ` You're ${money(budget.remaining.replace("-", ""), currency)} over budget.`
+        : ` ${money(budget.remaining, currency)} left in your budget.`;
+  }
+  return text;
+}
+
+/** Primeros pasos: visible hasta completar lo esencial (lo opcional no obliga). */
+function GettingStarted({
+  steps,
+}: {
+  steps: { label: string; href: string; done: boolean; optional?: boolean }[];
+}) {
+  if (steps.filter((s) => !s.optional).every((s) => s.done)) return null;
+  const done = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+          <IconSparkles />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">Let&apos;s set you up</h2>
+          <p className="text-sm text-muted">
+            {done} of {steps.length} done · about 2 minutes
+          </p>
+        </div>
+      </div>
+      <ProgressBar ratio={done / steps.length} label="Setup progress" />
+      <ol className="flex flex-col">
+        {steps.map((s) => (
+          <li key={s.label}>
+            {s.done ? (
+              <div className="flex items-center gap-3 py-2 text-muted">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-income text-surface">
+                  <IconCheck className="size-4" />
+                </span>
+                <span className="line-through">{s.label}</span>
+              </div>
+            ) : (
+              <Link
+                href={s.href}
+                className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-surface-2"
+              >
+                <span
+                  className={`size-6 shrink-0 rounded-full border-2 ${s === next ? "border-accent" : "border-line"}`}
+                />
+                <span
+                  className={`min-w-0 flex-1 font-medium ${s === next ? "text-accent" : ""}`}
+                >
+                  {s.label}
+                </span>
+                {s.optional && (
+                  <span className="text-xs text-muted">Optional</span>
+                )}
+                <IconChevronRight className="size-5 text-muted" />
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
 export const ACCOUNT_ICON: Record<AccountType, typeof IconBank> = {
   cash: IconCash,
   bank: IconBank,
@@ -112,6 +225,7 @@ export function HomeScreen({
   period,
   currentMonth,
   today,
+  hour,
   data,
   hasCategories,
 }: {
@@ -120,6 +234,8 @@ export function HomeScreen({
   period: Period;
   currentMonth: Month;
   today: string;
+  /** Hora local del usuario (0–23), para el saludo. */
+  hour: number;
   data: HomeData;
   hasCategories: boolean;
 }) {
@@ -131,101 +247,145 @@ export function HomeScreen({
     { kind: "income", label: "Income", Icon: IconArrowUp },
     { kind: "transfer", label: "Transfer", Icon: IconTransfer },
   ] as const;
+  const chip =
+    "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-hero-chip px-2 text-sm font-semibold text-accent-ink transition hover:brightness-110 active:scale-[0.97]";
 
   return (
     <>
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">{greeting(displayName)} 👋</p>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {greeting(displayName, hour)}{" "}
+            {hour < 12 ? "☀️" : hour < 18 ? "👋" : "🌙"}
+          </h1>
+          <p className="text-ink-2">
+            {summarize({ data, period, currentMonth, currency, hasAccounts })}
+          </p>
+        </div>
         <PeriodPicker
           period={period}
           basePath="/"
           currentMonth={currentMonth}
         />
-        {hasAccounts && (
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {quick.map(({ kind, label, Icon }) => (
-              <Link
-                key={kind}
-                href={href("/add", { kind, back })}
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-semibold shadow-sm hover:bg-surface-2"
-              >
-                <Icon className="size-4" /> {label}
-              </Link>
-            ))}
-          </div>
-        )}
       </div>
+
+      <GettingStarted
+        steps={[
+          { label: "Add an account", href: "/accounts/new", done: hasAccounts },
+          {
+            label: "Pick your categories",
+            href: "/categories/new",
+            done: hasCategories,
+          },
+          {
+            label: "Log your first transaction",
+            href: href("/add", { back }),
+            done: data.hasTransactions,
+          },
+          {
+            label: "Set a budget or a savings goal",
+            href: "/budgets/new",
+            done: data.hasPlan,
+            optional: true,
+          },
+        ]}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <div className="flex min-w-0 flex-col gap-6">
-          {/* Cifra principal: una sola por pantalla. Saldos = HOY, no del período. */}
-          <Card className="flex flex-col gap-5">
+          {/* Cifra principal: una sola por pantalla, en la tarjeta de color de la marca.
+              Saldos = HOY, no del período. */}
+          <section
+            aria-label="Available balance"
+            className="flex flex-col gap-5 overflow-hidden rounded-card bg-accent p-5 text-accent-ink shadow-card sm:p-6"
+          >
             <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-ink-2">
+              <p className="flex items-center gap-1 text-sm font-medium text-accent-ink-2">
                 Available balance · today
+                <InfoTip title="Available balance" onAccent>
+                  The money in all your active accounts right now — cash, bank,
+                  wallets. It doesn&apos;t change when you look at another
+                  month.
+                </InfoTip>
               </p>
               <p className="figures text-5xl font-semibold tracking-tight break-words">
                 {money(data.balance, currency)}
               </p>
               {data.netWorth !== null && data.debt !== "0.00" && (
-                <p className="text-sm text-muted">
-                  Net worth{" "}
-                  <span className="figures font-medium text-ink-2">
+                <p className="flex flex-wrap items-center gap-x-1 text-sm text-accent-ink-2">
+                  Net worth
+                  <span className="figures font-semibold text-accent-ink">
                     {money(data.netWorth, currency)}
-                  </span>{" "}
+                  </span>
                   after {money(data.debt, currency)} of debt
+                  <InfoTip title="Net worth" onAccent>
+                    What you have minus what you owe: your account balances
+                    minus the debts you still have to pay.
+                  </InfoTip>
                 </p>
               )}
             </div>
             {hasAccounts ? (
-              <ul className="flex flex-col divide-y divide-line">
-                {data.accounts.slice(0, 4).map((a) => {
-                  const Icon = ACCOUNT_ICON[a.type];
-                  return (
-                    <li key={a.id}>
+              <>
+                <div
+                  className={`grid gap-2 ${data.accounts.length < 2 ? "grid-cols-2" : "grid-cols-3"}`}
+                >
+                  {quick.map(({ kind, label, Icon }) =>
+                    kind === "transfer" && data.accounts.length < 2 ? null : (
                       <Link
-                        href={`/accounts/${a.id}`}
-                        className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-surface-2"
+                        key={kind}
+                        href={href("/add", { kind, back })}
+                        className={chip}
                       >
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
-                          <Icon />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate font-medium">
-                          {a.name}
-                        </span>
-                        <span className="figures font-semibold">
-                          {money(a.balance, currency)}
+                        <Icon className="size-4" /> {label}
+                      </Link>
+                    ),
+                  )}
+                </div>
+                <div className="-mx-5 flex gap-2 overflow-x-auto border-t border-hero-chip px-5 pt-4 sm:-mx-6 sm:px-6">
+                  {data.accounts.map((a) => {
+                    const Icon = ACCOUNT_ICON[a.type];
+                    return (
+                      <Link
+                        key={a.id}
+                        href={`/accounts/${a.id}`}
+                        className="flex shrink-0 items-center gap-2.5 rounded-2xl bg-hero-chip py-2 pr-4 pl-2.5 transition hover:brightness-110"
+                      >
+                        <Icon className="size-5" />
+                        <span className="flex flex-col leading-tight">
+                          <span className="text-xs text-accent-ink-2">
+                            {a.name}
+                          </span>
+                          <span className="figures text-sm font-semibold">
+                            {money(a.balance, currency)}
+                          </span>
                         </span>
                       </Link>
-                    </li>
-                  );
-                })}
-                <li className="pt-2">
+                    );
+                  })}
                   <Link
                     href="/accounts"
-                    className="text-sm font-medium text-accent"
+                    className="flex shrink-0 items-center rounded-2xl px-3 text-sm font-semibold text-accent-ink-2 hover:text-accent-ink"
                   >
-                    {data.accounts.length > 4
-                      ? `All ${data.accounts.length} accounts`
-                      : "Manage accounts"}
+                    Manage →
                   </Link>
-                </li>
-              </ul>
+                </div>
+              </>
             ) : (
-              <EmptyState
-                icon={<IconWallet className="size-6" />}
-                title="No accounts yet"
-                action={
-                  <LinkButton href="/accounts/new">
-                    <IconPlus /> Add your first account
-                  </LinkButton>
-                }
-              >
-                Accounts are where your money lives — cash, a bank, a digital
-                wallet. Add one to start tracking.
-              </EmptyState>
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-sm text-accent-ink-2">
+                  Accounts are where your money lives — cash, a bank, a digital
+                  wallet. Add one and your balance shows up here.
+                </p>
+                <Link
+                  href="/accounts/new"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-ink px-5 text-[15px] font-semibold text-accent transition active:scale-[0.98]"
+                >
+                  <IconPlus /> Add your first account
+                </Link>
+              </div>
             )}
-          </Card>
+          </section>
 
           {/* Lo del PERÍODO elegido. */}
           <Card className="flex flex-col gap-5">
@@ -250,6 +410,13 @@ export function HomeScreen({
               />
               <Stat
                 label="Cash flow"
+                info={
+                  <InfoTip title="Cash flow">
+                    What came in minus what went out in this period. Positive
+                    means you spent less than you earned. Transfers between your
+                    own accounts don&apos;t count.
+                  </InfoTip>
+                }
                 value={
                   data.totals.net === "0.00"
                     ? money("0", currency)

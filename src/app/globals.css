@@ -4,12 +4,21 @@
  * Identidad visual de Mark II: joven, limpia, sin parecer un banco.
  * Colores como VARIABLES con nombre de rol; los componentes usan el rol y el modo oscuro solo
  * redefine valores aquí. Contrastes calculados (WCAG): texto ≥ 4.5:1, botones ≥ 5:1.
+ *
+ * Tema: el atributo data-theme="light|dark" de <html> lo pone un script ANTES de pintar
+ * (src/lib/theme.ts), según lo que eligió el usuario (claro, oscuro o "como el sistema").
+ * Así no hay destello del tema equivocado al cargar.
  */
+
+/* `dark:` de Tailwind sigue al atributo, no solo a la preferencia del sistema. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   color-scheme: light;
   --bg: #f6f5fa; /* plano de la página, con un toque lavanda */
   --surface: #ffffff; /* tarjetas */
   --surface-2: #efeef6; /* campos, chips, pistas de barras */
+  --raised: #ffffff; /* opción elegida en interruptores (sobre surface-2) */
   --ink: #14131b; /* texto principal */
   --ink-2: #5d5b6b; /* texto secundario (6.6:1) */
   --muted: #6c6a7e; /* etiquetas y ayudas (5.1:1) */
@@ -17,6 +26,8 @@
   --border: rgba(20, 19, 27, 0.08);
   --accent: #5b4cf0; /* violeta eléctrico: marca y acción principal (5.6:1 con blanco) */
   --accent-ink: #ffffff; /* texto sobre el acento */
+  --accent-ink-2: #e6e4fd; /* texto secundario sobre el acento (4.5:1) */
+  --hero-chip: #5043d3; /* pastillas dentro de la tarjeta violeta (blanco encima: 6.8:1) */
   --accent-soft: #ebe8ff; /* fondos suaves de la marca */
   --income: #0e7a4b; /* +dinero (5.4:1) */
   --expense: #d14343; /* −dinero y errores (4.6:1) */
@@ -32,37 +43,39 @@
   --shadow: 0 1px 2px rgba(20, 19, 27, 0.04), 0 8px 24px rgba(20, 19, 27, 0.05);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #0e0d14;
-    --surface: #17161f;
-    --surface-2: #211f2c;
-    --ink: #f4f3fa;
-    --ink-2: #b9b7c9;
-    --muted: #8e8ba3;
-    --line: #262433;
-    --border: rgba(255, 255, 255, 0.08);
-    --accent: #8f84ff;
-    --accent-ink: #0e0d14; /* en oscuro, texto oscuro sobre violeta claro (6.4:1) */
-    --accent-soft: #24204a;
-    --income: #3dd68c;
-    --expense: #ff7a7a;
-    --income-soft: #12291f;
-    --expense-soft: #2e1618;
-    --warning: #f5a524;
-    --warning-soft: #2e2210;
-    --series-in: #199e70;
-    --series-out: #d95926;
-    --series-save: #9085e9;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e0d14;
+  --surface: #17161f;
+  --surface-2: #211f2c;
+  --raised: #2c2a3a;
+  --ink: #f4f3fa;
+  --ink-2: #b9b7c9;
+  --muted: #8e8ba3;
+  --line: #262433;
+  --border: rgba(255, 255, 255, 0.08);
+  --accent: #8f84ff;
+  --accent-ink: #0e0d14; /* en oscuro, texto oscuro sobre violeta claro (6.4:1) */
+  --accent-ink-2: #282543; /* (4.8:1) */
+  --hero-chip: #9c93ff; /* (texto oscuro encima: 7.4:1) */
+  --accent-soft: #24204a;
+  --income: #3dd68c;
+  --expense: #ff7a7a;
+  --income-soft: #12291f;
+  --expense-soft: #2e1618;
+  --warning: #f5a524;
+  --warning-soft: #2e2210;
+  --series-in: #199e70;
+  --series-out: #d95926;
+  --series-save: #9085e9;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-raised: var(--raised);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
@@ -70,6 +83,8 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-ink-2: var(--accent-ink-2);
+  --color-hero-chip: var(--hero-chip);
   --color-accent-soft: var(--accent-soft);
   --color-income: var(--income);
   --color-expense: var(--expense);
@@ -84,6 +99,18 @@
   --radius-card: 1.25rem;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --animate-rise: rise 0.28s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 body {
@@ -91,6 +118,14 @@ body {
   color: var(--ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Al cambiar de tema, los colores se funden en vez de saltar (sin afectar al resto). */
+html.theme-switching * {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease !important;
 }
 
 /* Cifras alineadas en columnas (listas, tablas). */

@@ -68,6 +68,8 @@ export interface SpendingSlice {
 }
 
 export interface DashboardData {
+  hasTransactions: boolean;
+  hasPlan: boolean;
   from: IsoDate;
   to: IsoDate;
   totals: Totals;
@@ -129,6 +131,7 @@ export async function getDashboard(
     savedInPeriod,
     recent,
     recurring,
+    anyTransaction,
   ] = await Promise.all([
     periodTotals(db, userId, from, to),
     periodTotals(db, userId, prev.from, prev.to),
@@ -141,6 +144,7 @@ export async function getDashboard(
     savedBetween(db, userId, from, to),
     listTransactions(db, userId, { from, to, limit: 6 }),
     listRecurring(db, userId, today),
+    db.transaction.findFirst({ where: { userId }, select: { id: true } }),
   ]);
 
   const balance = sum(accounts.map((a) => new Decimal(a.balance)));
@@ -164,6 +168,8 @@ export async function getDashboard(
 
   const spent = sum(spending.map((s) => s.total));
   return {
+    hasTransactions: anyTransaction !== null,
+    hasPlan: budgets.length > 0 || goals.length > 0,
     from,
     to,
     totals: totalsDTO(current),

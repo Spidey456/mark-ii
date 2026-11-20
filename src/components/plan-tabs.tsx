@@ -25,7 +25,7 @@ export function PlanTabs({
           aria-current={t.href === active ? "page" : undefined}
           className={`inline-flex min-h-11 items-center justify-center rounded-xl text-[15px] font-semibold transition ${
             t.href === active
-              ? "bg-surface text-ink shadow-sm"
+              ? "bg-raised text-ink shadow-sm ring-1 ring-border"
               : "text-muted hover:text-ink-2"
           }`}
         >

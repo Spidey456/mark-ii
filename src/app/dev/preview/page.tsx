@@ -69,6 +69,8 @@ const tx = (
 });
 
 const HOME: HomeData = {
+  hasTransactions: true,
+  hasPlan: true,
   totals: { income: "2850.00", expenses: "1634.72", net: "1215.28" },
   changes: { income: 0.04, expenses: -0.11 },
   savingsRate: 0.426,
@@ -240,6 +242,8 @@ const HOME: HomeData = {
 
 const EMPTY_HOME: HomeData = {
   ...HOME,
+  hasTransactions: false,
+  hasPlan: false,
   totals: { income: "0.00", expenses: "0.00", net: "0.00" },
   changes: { income: null, expenses: null },
   savingsRate: null,
@@ -377,6 +381,7 @@ async function Preview({
           period={{ kind: "month", month: MONTH }}
           currentMonth={MONTH}
           today={TODAY}
+          hour={9}
           data={EMPTY_HOME}
           hasCategories={false}
         />,
@@ -408,6 +413,7 @@ async function Preview({
               action={createTransactionAction}
               currency="USD"
               symbol="$"
+              today={TODAY}
               accounts={ACCOUNTS}
               categories={CATEGORIES}
               debts={[{ id: "d1", name: "Visa card", balance: "640.00" }]}
@@ -479,6 +485,7 @@ async function Preview({
           period={{ kind: "month", month: MONTH }}
           currentMonth={MONTH}
           today={TODAY}
+          hour={9}
           data={HOME}
           hasCategories
         />,

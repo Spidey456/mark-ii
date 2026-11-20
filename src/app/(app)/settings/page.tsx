@@ -10,6 +10,7 @@ import {
 } from "@/components/icons";
 import { ProfileSettingsForm } from "@/components/settings-form";
 import { Skeleton } from "@/components/skeleton";
+import { AppearancePicker } from "@/components/theme-toggle";
 import { SubmitButton } from "@/components/submit-button";
 import { Card } from "@/components/ui";
 import { currencyOptions } from "@/lib/suggestions";
@@ -50,6 +51,15 @@ async function Settings() {
           timeZones={Intl.supportedValuesOf("timeZone")}
           currencyLocked={accountCount > 0}
         />
+      </Card>
+      <Card className="flex flex-col gap-3">
+        <div>
+          <h2 className="font-semibold">Appearance</h2>
+          <p className="text-sm text-muted">
+            Auto follows your phone or computer. Saved on this device.
+          </p>
+        </div>
+        <AppearancePicker />
       </Card>
       <Card className="flex flex-col gap-1">
         <h2 className="mb-1 font-semibold">Your setup</h2>

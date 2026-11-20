@@ -13,6 +13,7 @@ import {
   IconSettings,
   IconTarget,
 } from "./icons";
+import { ThemeToggle } from "./theme-toggle";
 import { Logo } from "./ui";
 
 const TABS = [
@@ -75,7 +76,7 @@ function HeaderView({ path: current }: { path: string | null }) {
               aria-current={match(path) ? "page" : undefined}
               className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium transition ${
                 match(path)
-                  ? "bg-surface text-ink shadow-sm"
+                  ? "bg-raised text-ink shadow-sm ring-1 ring-border"
                   : "text-ink-2 hover:bg-surface-2"
               }`}
             >
@@ -90,6 +91,7 @@ function HeaderView({ path: current }: { path: string | null }) {
           >
             <IconPlus className="size-4" /> Add
           </Link>
+          <ThemeToggle />
           <Link
             href="/settings"
             aria-label="Settings"
@@ -124,7 +126,14 @@ function BottomNavView({ path: current }: { path: string | null }) {
         match(path) ? "text-accent" : "text-muted"
       }`}
     >
-      <Icon className="size-6" />
+      <span
+        aria-hidden
+        className={`grid h-7 w-14 place-items-center rounded-full transition ${
+          match(path) ? "bg-accent-soft" : ""
+        }`}
+      >
+        <Icon className="size-6" />
+      </span>
       {label}
     </Link>
   );

@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { addDays } from "@/domain/dates";
 import type { TransactionKind } from "@/domain/types";
 import { EMPTY_FORM, type FormAction } from "@/lib/forms";
 import { money } from "@/lib/format";
@@ -62,6 +63,7 @@ export function TransactionForm({
   back,
   submitLabel,
   allowTransfer = true,
+  today,
 }: {
   action: FormAction;
   currency: string;
@@ -74,6 +76,8 @@ export function TransactionForm({
   back: string;
   submitLabel?: string;
   allowTransfer?: boolean;
+  /** "Hoy" en la zona horaria del usuario (para los atajos de fecha). */
+  today: string;
 }) {
   const [state, submit] = useActionState(action, EMPTY_FORM);
   const [v, setV] = useState(initial);
@@ -118,17 +122,21 @@ export function TransactionForm({
             value: "expense",
             label: (
               <>
-                <IconArrowDown className="size-4" /> Expense
+                <IconArrowDown className="size-4 text-expense" /> Expense
               </>
             ),
+            activeClassName:
+              "bg-expense-soft text-ink shadow-sm ring-1 ring-border",
           },
           {
             value: "income",
             label: (
               <>
-                <IconArrowUp className="size-4" /> Income
+                <IconArrowUp className="size-4 text-income" /> Income
               </>
             ),
+            activeClassName:
+              "bg-income-soft text-ink shadow-sm ring-1 ring-border",
           },
           ...(allowTransfer
             ? [
@@ -136,9 +144,11 @@ export function TransactionForm({
                   value: "transfer" as const,
                   label: (
                     <>
-                      <IconTransfer className="size-4" /> Transfer
+                      <IconTransfer className="size-4 text-accent" /> Transfer
                     </>
                   ),
+                  activeClassName:
+                    "bg-accent-soft text-ink shadow-sm ring-1 ring-border",
                 },
               ]
             : []),
@@ -227,15 +237,38 @@ export function TransactionForm({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          label="Date"
-          name="occurredOn"
-          type="date"
-          value={v.occurredOn}
-          onChange={set("occurredOn")}
-          error={err.occurredOn}
-          required
-        />
+        <div className="flex flex-col gap-2">
+          <TextField
+            label="Date"
+            name="occurredOn"
+            type="date"
+            value={v.occurredOn}
+            onChange={set("occurredOn")}
+            error={err.occurredOn}
+            required
+          />
+          {/* Atajos: casi todo se registra hoy o ayer. */}
+          <div className="flex gap-2">
+            {[
+              { label: "Today", date: today },
+              { label: "Yesterday", date: addDays(today, -1) },
+            ].map((d) => (
+              <button
+                key={d.label}
+                type="button"
+                aria-pressed={v.occurredOn === d.date}
+                onClick={() => set("occurredOn")(d.date)}
+                className={`min-h-9 rounded-full border px-3 text-sm font-medium transition ${
+                  v.occurredOn === d.date
+                    ? "border-accent bg-accent-soft text-ink"
+                    : "border-border text-ink-2 hover:bg-surface-2"
+                }`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <TextField
           label="Description"
           name="description"

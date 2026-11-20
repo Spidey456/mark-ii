@@ -70,7 +70,9 @@ export function ActivityFilters({
               go({ kind: k.value || undefined, category: undefined })
             }
             className={`inline-flex min-h-9 flex-1 items-center justify-center rounded-full px-3 font-medium whitespace-nowrap ${
-              kind === k.value ? "bg-surface text-ink shadow-sm" : "text-muted"
+              kind === k.value
+                ? "bg-raised text-ink shadow-sm ring-1 ring-border"
+                : "text-muted"
             }`}
           >
             {k.label}

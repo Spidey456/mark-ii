@@ -343,7 +343,7 @@ export function CategoriesStep({
                 onClick={() => setCustomKind(kind)}
                 className={`min-h-10 rounded-xl px-3 text-sm font-semibold ${
                   customKind === kind
-                    ? "bg-surface text-ink shadow-sm"
+                    ? "bg-raised text-ink shadow-sm ring-1 ring-border"
                     : "text-muted"
                 }`}
               >

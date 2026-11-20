@@ -61,6 +61,9 @@ git push ──► GitHub ──► Vercel construye y publica (≈2 min) ──
       presupuestos (mensual con versiones o por período, total y por categoría)
 - [x] **4. Panel y análisis** — KPIs, gráficos, navegación por mes/año/rango, comparación con
       el período anterior, reportes, patrimonio neto
+- [x] **6. Interfaz amigable** — tema claro/oscuro/automático (sin destello al cargar), saludo según la
+      hora, resumen en lenguaje simple, guía de primeros pasos, explicaciones de términos,
+      atajos de fecha, tipos con color, transiciones suaves
 - [ ] **5. Refinamiento** — errores, accesibilidad, seguridad, rendimiento, E2E, SMTP
 
 ## Dónde está cada cosa

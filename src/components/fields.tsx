@@ -15,7 +15,7 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: ReactNode }[];
+  options: { value: T; label: ReactNode; activeClassName?: string }[];
   label: string;
   size?: "sm" | "md";
 }) {
@@ -35,7 +35,8 @@ export function Segmented<T extends string>({
             size === "sm" ? "min-h-9 text-sm" : "min-h-11 text-[15px]"
           } ${
             value === o.value
-              ? "bg-surface text-ink shadow-sm"
+              ? (o.activeClassName ??
+                "bg-raised text-ink shadow-sm ring-1 ring-border")
               : "text-muted hover:text-ink-2"
           }`}
         >

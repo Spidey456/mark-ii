@@ -85,7 +85,7 @@ export function PeriodPicker({
                 onClick={() => setOpen((o) => !o)}
                 className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 font-medium ${
                   period.kind === "range" || open
-                    ? "bg-surface text-ink shadow-sm"
+                    ? "bg-raised text-ink shadow-sm ring-1 ring-border"
                     : "text-muted"
                 }`}
               >
@@ -98,7 +98,7 @@ export function PeriodPicker({
                 aria-current={period.kind === m ? "true" : undefined}
                 className={`inline-flex min-h-9 items-center rounded-full px-3 font-medium ${
                   period.kind === m
-                    ? "bg-surface text-ink shadow-sm"
+                    ? "bg-raised text-ink shadow-sm ring-1 ring-border"
                     : "text-muted"
                 }`}
               >

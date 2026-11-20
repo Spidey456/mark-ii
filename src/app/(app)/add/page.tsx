@@ -77,6 +77,7 @@ async function Add({ searchParams }: Pick<PageProps<"/add">, "searchParams">) {
           action={createTransactionAction}
           currency={ctx.currency}
           symbol={ctx.symbol}
+          today={ctx.today}
           accounts={accounts}
           categories={categories}
           debts={debts}

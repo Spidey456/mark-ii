@@ -7,6 +7,7 @@ import {
   isMonth,
   isTimeZone,
   localDate,
+  localHour,
   monthsBetween,
 } from "./dates";
 
@@ -52,5 +53,14 @@ describe("localDate", () => {
     expect(localDate(new Date("2026-11-30T16:00:00Z"), "Asia/Tokyo")).toBe(
       "2026-12-01",
     );
+  });
+});
+
+describe("local hour", () => {
+  it("reads the hour in the user's time zone, not the server's", () => {
+    const instant = new Date("2026-11-20T01:30:00Z"); // 19:30 del 19 en Managua (UTC−6)
+    expect(localHour(instant, "America/Managua")).toBe(19);
+    expect(localHour(instant, "Asia/Tokyo")).toBe(10);
+    expect(localHour(new Date("2026-11-19T06:00:00Z"), "UTC")).toBe(6);
   });
 });

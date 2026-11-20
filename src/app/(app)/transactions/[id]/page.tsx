@@ -75,6 +75,7 @@ async function Edit({
           action={updateTransactionAction.bind(null, tx.id)}
           currency={ctx.currency}
           symbol={ctx.symbol}
+          today={ctx.today}
           accounts={accounts}
           categories={usable}
           debts={debtOptions}

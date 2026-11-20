@@ -120,6 +120,16 @@ export function isTimeZone(timeZone: string): boolean {
   }
 }
 
+/** La hora (0–23) de un instante en una zona horaria. Pura: el instante llega como argumento. */
+export function localHour(instant: Date, timeZone: string): number {
+  const hour = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(instant);
+  return Number(hour) % 24;
+}
+
 /**
  * La fecha de calendario de un instante en una zona horaria.
  * El servidor corre en UTC: a las 7 p.m. del 30 nov en Managua, para él ya es 1 dic.

@@ -20,7 +20,7 @@ const VARIANTS: Record<Variant, string> = {
 export function buttonClasses(variant: Variant = "primary", full = false) {
   return [
     "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5",
-    "text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+    "text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60",
     VARIANTS[variant],
     full ? "w-full" : "",
   ].join(" ");
@@ -303,11 +303,14 @@ export function Stat({
   value,
   hint,
   tone,
+  info,
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   tone?: "income" | "expense";
+  /** Explicación del término (un InfoTip). */
+  info?: ReactNode;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -319,6 +322,7 @@ export function Stat({
           />
         )}
         {label}
+        {info}
       </p>
       <p className="figures truncate text-xl font-semibold tracking-tight sm:text-2xl">
         {value}

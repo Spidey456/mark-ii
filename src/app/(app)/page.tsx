@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { HomeScreen } from "@/components/screens/home";
 import { Skeleton } from "@/components/skeleton";
 import { parsePeriod } from "@/domain/period";
+import { currentHour } from "@/server/clock";
 import { db } from "@/server/db";
 import { pageContext } from "@/server/page";
 import { listCategories } from "@/server/services/categories";
@@ -22,9 +23,10 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
 async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const ctx = await pageContext();
   const period = parsePeriod(await searchParams, ctx.month);
-  const [data, categories] = await Promise.all([
+  const [data, categories, hour] = await Promise.all([
     getDashboard(db, ctx.userId, period, ctx.today),
     listCategories(db, ctx.userId),
+    currentHour(ctx.profile.timezone),
   ]);
   return (
     <HomeScreen
@@ -33,6 +35,7 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
       period={period}
       currentMonth={ctx.month}
       today={ctx.today}
+      hour={hour}
       data={data}
       hasCategories={categories.length > 0}
     />

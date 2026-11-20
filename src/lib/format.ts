@@ -63,9 +63,20 @@ export function changeLabel(ratio: number): string {
   return n > 0 ? `+${n}%` : n < 0 ? `−${Math.abs(n)}%` : "0%";
 }
 
-/** "Alex" → "Hi, Alex"; sin nombre → "Hi there". */
-export function greeting(name: string | null): string {
-  return name ? `Hi, ${name}` : "Hi there";
+/** Saludo según la hora local: "Good morning, Alex". Sin hora: "Hi, Alex". */
+export function greeting(name: string | null, hour?: number): string {
+  const part =
+    hour === undefined
+      ? "Hi"
+      : hour < 5
+        ? "Up late"
+        : hour < 12
+          ? "Good morning"
+          : hour < 18
+            ? "Good afternoon"
+            : "Good evening";
+  if (part === "Hi") return name ? `Hi, ${name}` : "Hi there";
+  return name ? `${part}, ${name}` : part;
 }
 
 // ── Fechas ──────────────────────────────────────────────────────────────────
