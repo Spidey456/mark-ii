@@ -15,6 +15,15 @@ export type Month = string;
 export type AccountType = "cash" | "bank" | "savings" | "wallet" | "other";
 export type CategoryKind = "income" | "expense";
 export type TransactionKind = "income" | "expense" | "transfer";
+export type Frequency = "weekly" | "biweekly" | "monthly" | "yearly";
+export type DebtType =
+  | "personal_loan"
+  | "credit_card"
+  | "bank_loan"
+  | "borrowed"
+  | "installments"
+  | "other";
+export type BudgetPeriod = "monthly" | "custom";
 
 export interface Account {
   id: string;

@@ -17,14 +17,14 @@ export default function NewCategoriesPage() {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
       <Link
-        href="/"
+        href="/categories"
         className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full px-2 text-sm font-medium text-ink-2 hover:bg-surface-2"
       >
-        <IconArrowLeft className="size-4" /> Home
+        <IconArrowLeft className="size-4" /> Categories
       </Link>
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight">
-          Your categories
+          Suggested categories
         </h1>
         <p className="text-ink-2">
           Tap the ones that fit your life, or add your own.

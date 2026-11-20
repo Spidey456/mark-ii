@@ -8,6 +8,7 @@ import { currentUser } from "@/server/auth";
 import { today } from "@/server/clock";
 import { db } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { safeReturn, withNotice } from "@/server/forms";
 import { validate } from "@/server/responses";
 import { createAccount } from "@/server/services/accounts";
 import { createCategories } from "@/server/services/categories";
@@ -65,7 +66,7 @@ export async function createAccountAction(
     unstable_rethrow(error);
     return toState(error);
   }
-  redirect("/");
+  redirect(withNotice(safeReturn(text(form, "back"), "/accounts"), "account"));
 }
 
 export async function updateProfileAction(
@@ -108,5 +109,5 @@ export async function createCategoriesAction(
     unstable_rethrow(error);
     return toState(error);
   }
-  redirect("/");
+  redirect(withNotice("/categories", "categories"));
 }

@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { IconLogOut } from "@/components/icons";
+import Link from "next/link";
+import {
+  IconChevronRight,
+  IconLogOut,
+  IconRepeat,
+  IconTag,
+  IconWallet,
+} from "@/components/icons";
 import { ProfileSettingsForm } from "@/components/settings-form";
 import { Skeleton } from "@/components/skeleton";
 import { SubmitButton } from "@/components/submit-button";
@@ -43,6 +50,44 @@ async function Settings() {
           timeZones={Intl.supportedValuesOf("timeZone")}
           currencyLocked={accountCount > 0}
         />
+      </Card>
+      <Card className="flex flex-col gap-1">
+        <h2 className="mb-1 font-semibold">Your setup</h2>
+        {[
+          {
+            href: "/accounts",
+            label: "Accounts",
+            hint: "Where your money lives",
+            Icon: IconWallet,
+          },
+          {
+            href: "/categories",
+            label: "Categories",
+            hint: "How you group income and spending",
+            Icon: IconTag,
+          },
+          {
+            href: "/recurring",
+            label: "Recurring",
+            hint: "Bills, subscriptions, salary",
+            Icon: IconRepeat,
+          },
+        ].map(({ href, label, hint, Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-surface-2"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-ink-2">
+              <Icon />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium">{label}</span>
+              <span className="truncate text-sm text-muted">{hint}</span>
+            </span>
+            <IconChevronRight className="size-5 text-muted" />
+          </Link>
+        ))}
       </Card>
       <Card className="flex flex-col gap-4">
         <div>

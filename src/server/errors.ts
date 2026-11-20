@@ -18,6 +18,17 @@ export class NotFoundError extends Error {
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Un id de la URL que no tiene forma de UUID no puede existir: responde "no encontrado" en
+ * lugar de dejar que la base falle (y muestre un error 500).
+ */
+export function ensureId(id: string, what: string): string {
+  if (!UUID.test(id)) throw new NotFoundError(what);
+  return id;
+}
+
 /** Sin sesión válida → 401. */
 export class UnauthenticatedError extends Error {
   constructor() {

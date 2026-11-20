@@ -1,35 +1,40 @@
-// Inicio. Patrón de todas las páginas (Next 16 + Cache Components, igual que Mark I):
+// Inicio (panel). Patrón de todas las páginas (Next 16 + Cache Components, igual que Mark I):
 // la función exportada solo pone <Suspense>; adentro, un contenedor async verifica la
 // sesión y pide datos a los servicios; la presentación (components/screens) solo dibuja.
 
 import { Suspense } from "react";
 import { HomeScreen } from "@/components/screens/home";
 import { Skeleton } from "@/components/skeleton";
+import { parsePeriod } from "@/domain/period";
 import { db } from "@/server/db";
-import { requireReadyUser } from "@/server/page";
-import { listAccounts } from "@/server/services/accounts";
+import { pageContext } from "@/server/page";
 import { listCategories } from "@/server/services/categories";
+import { getDashboard } from "@/server/services/insights";
 
-export default function HomePage() {
+export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <Suspense fallback={<Skeleton />}>
-      <Home />
+      <Home searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Home() {
-  const { user, profile } = await requireReadyUser();
-  const [accounts, categories] = await Promise.all([
-    listAccounts(db, user.id),
-    listCategories(db, user.id),
+async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+  const ctx = await pageContext();
+  const period = parsePeriod(await searchParams, ctx.month);
+  const [data, categories] = await Promise.all([
+    getDashboard(db, ctx.userId, period, ctx.today),
+    listCategories(db, ctx.userId),
   ]);
   return (
     <HomeScreen
-      displayName={profile.displayName}
-      currency={profile.currency}
-      accounts={accounts}
-      categoryCount={categories.length}
+      displayName={ctx.profile.displayName}
+      currency={ctx.currency}
+      period={period}
+      currentMonth={ctx.month}
+      today={ctx.today}
+      data={data}
+      hasCategories={categories.length > 0}
     />
   );
 }

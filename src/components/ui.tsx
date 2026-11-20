@@ -158,6 +158,235 @@ export function Divider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Título de pantalla: enlace "atrás" opcional, título, subtítulo y una acción a la derecha. */
+export function PageHeader({
+  title,
+  subtitle,
+  back,
+  action,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  back?: { href: string; label: string };
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      {back && (
+        <Link
+          href={back.href}
+          className="-ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-full px-2 text-sm font-medium text-ink-2 hover:bg-surface-2"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            className="size-4"
+          >
+            <path d="m14.5 6-6 6 6 6" />
+          </svg>
+          {back.label}
+        </Link>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+          {subtitle && <p className="text-ink-2">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+    </div>
+  );
+}
+
+/** Encabezado de una tarjeta: título y, a la derecha, un enlace ("See all"). */
+export function CardTitle({
+  children,
+  href,
+  linkLabel = "See all",
+  hint,
+}: {
+  children: ReactNode;
+  href?: string;
+  linkLabel?: string;
+  hint?: ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="font-semibold">{children}</h2>
+        {hint && <p className="text-sm text-muted">{hint}</p>}
+      </div>
+      {href && (
+        <Link
+          href={href}
+          className="-mt-1 -mr-2 inline-flex min-h-9 shrink-0 items-center rounded-full px-3 text-sm font-medium text-accent hover:bg-accent-soft"
+        >
+          {linkLabel}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export type Tone = "accent" | "income" | "expense" | "warning" | "muted";
+
+const BAR_TONE: Record<Tone, string> = {
+  accent: "bg-accent",
+  income: "bg-income",
+  expense: "bg-expense",
+  warning: "bg-warning",
+  muted: "bg-muted",
+};
+
+/** Barra de progreso (presupuestos, metas, deudas). El valor también va en texto al lado. */
+export function ProgressBar({
+  ratio,
+  tone = "accent",
+  label,
+  size = "md",
+}: {
+  ratio: number;
+  tone?: Tone;
+  label: string;
+  size?: "sm" | "md";
+}) {
+  const width = Math.max(0, Math.min(1, ratio)) * 100;
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(Math.min(ratio, 9.99) * 100)}
+      className={`w-full overflow-hidden rounded-full bg-surface-2 ${size === "sm" ? "h-1.5" : "h-2.5"}`}
+    >
+      <div
+        className={`h-full rounded-full transition-[width] duration-500 ${BAR_TONE[tone]}`}
+        style={{ width: `${width}%` }}
+      />
+    </div>
+  );
+}
+
+/** Pastilla corta de estado ("Over", "Paused", "Due today"). Siempre con texto, nunca solo color. */
+export function Badge({
+  tone = "muted",
+  children,
+}: {
+  tone?: Tone;
+  children: ReactNode;
+}) {
+  const styles: Record<Tone, string> = {
+    accent: "bg-accent-soft text-accent",
+    income: "bg-income-soft text-income",
+    expense: "bg-expense-soft text-expense",
+    warning: "bg-warning-soft text-warning",
+    muted: "bg-surface-2 text-ink-2",
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${styles[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Un indicador: etiqueta, cifra y una línea de contexto (cambio vs. período anterior…). */
+export function Stat({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  tone?: "income" | "expense";
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-ink-2">
+        {tone && (
+          <span
+            aria-hidden
+            className={`size-2 rounded-full ${tone === "income" ? "bg-income" : "bg-expense"}`}
+          />
+        )}
+        {label}
+      </p>
+      <p className="figures truncate text-xl font-semibold tracking-tight sm:text-2xl">
+        {value}
+      </p>
+      {hint && <p className="text-xs text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+/** Ícono redondeado de una fila (emoji de la categoría o un ícono). */
+export function RowIcon({
+  children,
+  tone = "muted",
+}: {
+  children: ReactNode;
+  tone?: Tone;
+}) {
+  const styles: Record<Tone, string> = {
+    accent: "bg-accent-soft text-accent",
+    income: "bg-income-soft text-income",
+    expense: "bg-expense-soft text-expense",
+    warning: "bg-warning-soft text-warning",
+    muted: "bg-surface-2 text-ink-2",
+  };
+  return (
+    <span
+      aria-hidden
+      className={`grid size-10 shrink-0 place-items-center rounded-xl text-lg ${styles[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Sección plegable: lo secundario (editar, archivados) a un toque, sin estorbar. */
+export function Disclosure({
+  summary,
+  children,
+  open = false,
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+  open?: boolean;
+}) {
+  return (
+    <details
+      open={open}
+      className="group rounded-card border border-border bg-surface shadow-card"
+    >
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 font-semibold [&::-webkit-details-marker]:hidden">
+        {summary}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          aria-hidden
+          className="size-5 text-muted transition group-open:rotate-180"
+        >
+          <path d="m6 9.5 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="px-5 pb-5">{children}</div>
+    </details>
+  );
+}
+
 export function Notice({
   tone = "info",
   children,

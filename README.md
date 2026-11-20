@@ -19,7 +19,7 @@ Segunda versión de _Mis finanzas_. Nombre en clave; el nombre visible vive en `
 | `npm run test:isolation` | Suite de aislamiento entre usuarios y reglas de la base (no deja rastro) |
 
 Vista previa del diseño sin sesión (solo desarrollo):
-`/dev/preview?screen=home|home-empty|welcome-1|welcome-2|welcome-3|settings`.
+`/dev/preview?screen=home|home-empty|reports|add|welcome-1|welcome-2|welcome-3|settings`.
 
 ## Estructura
 
@@ -53,9 +53,24 @@ git push ──► GitHub ──► Vercel construye y publica (≈2 min) ──
 
 ## Fases
 
-- [ ] **1. Fundación** — estructura, esquema núcleo, aislamiento, auth (correo + Google),
-      bienvenida, panel inicial, deploy _(código listo y probado en local; falta Supabase)_
-- [ ] **2. Finanzas núcleo** — cuentas, categorías, ingresos/gastos, transferencias, recurrentes, historial
-- [ ] **3. Planificación** — deudas, metas de ahorro, presupuestos
-- [ ] **4. Panel y análisis** — KPIs, gráficos, navegación por períodos, reportes
+- [x] **1. Fundación** — estructura, esquema núcleo, aislamiento, auth (correo + Google),
+      bienvenida, deploy _(falta solo activar Google en Supabase)_
+- [x] **2. Finanzas núcleo** — ingresos, gastos y transferencias (crear, editar, borrar),
+      historial con filtros y búsqueda, cuentas (editar, archivar), categorías, recurrentes
+- [x] **3. Planificación** — deudas (pagos, cargos, evolución), metas (aportes y retiros),
+      presupuestos (mensual con versiones o por período, total y por categoría)
+- [x] **4. Panel y análisis** — KPIs, gráficos, navegación por mes/año/rango, comparación con
+      el período anterior, reportes, patrimonio neto
 - [ ] **5. Refinamiento** — errores, accesibilidad, seguridad, rendimiento, E2E, SMTP
+
+## Dónde está cada cosa
+
+| Pantalla    | Ruta                           | Qué hace                                                                                    |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------- |
+| Inicio      | `/`                            | Saldo de hoy, ingresos/gastos del período, presupuesto, metas, deudas, próximos recurrentes |
+| Registrar   | `/add`                         | Gasto, ingreso, transferencia o pago de deuda                                               |
+| Actividad   | `/activity`                    | Historial por período con filtros (tipo, cuenta, categoría) y búsqueda                      |
+| Recurrentes | `/recurring`                   | Lo que se repite; registrar o saltar cada ocurrencia con un toque                           |
+| Plan        | `/budgets`, `/goals`, `/debts` | Presupuestos, metas de ahorro y deudas                                                      |
+| Reportes    | `/reports`                     | Año, mes o rango: comparación, mes a mes, categorías, ahorro, deuda                         |
+| Ajustes     | `/settings`                    | Perfil, cuentas, categorías, recurrentes, cerrar sesión                                     |

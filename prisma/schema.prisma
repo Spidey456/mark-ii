@@ -45,6 +45,37 @@ enum TransactionKind {
   @@map("transaction_kind")
 }
 
+/// Cada cuánto se repite algo (un ingreso/gasto recurrente, el pago de una deuda).
+enum Frequency {
+  weekly
+  biweekly
+  monthly
+  yearly
+
+  @@map("frequency")
+}
+
+enum DebtType {
+  personal_loan
+  credit_card
+  bank_loan
+  /// Dinero que te prestó una persona.
+  borrowed
+  installments
+  other
+
+  @@map("debt_type")
+}
+
+enum BudgetPeriod {
+  /// Se repite cada mes mientras esté vigente.
+  monthly
+  /// Un período con inicio y fin (un viaje, las fiestas…).
+  custom
+
+  @@map("budget_period")
+}
+
 /// Configuración personal. Se crea en la bienvenida, cuando el usuario elige su moneda.
 model Profile {
   userId      String    @id @map("user_id") @db.Uuid
@@ -76,8 +107,10 @@ model Account {
   createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  outgoing Transaction[] @relation("TransactionAccount")
-  incoming Transaction[] @relation("TransactionToAccount")
+  outgoing  Transaction[]       @relation("TransactionAccount")
+  incoming  Transaction[]       @relation("TransactionToAccount")
+  recurring RecurringTemplate[]
+  goals     SavingsGoal[]
 
   @@unique([userId, id])
   @@index([userId])
@@ -98,6 +131,8 @@ model Category {
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
 
   transactions Transaction[]
+  recurring    RecurringTemplate[]
+  budgetLines  BudgetLine[]
 
   @@unique([userId, id])
   @@index([userId, kind])
@@ -126,6 +161,18 @@ model Transaction {
   categoryId     String?   @map("category_id") @db.Uuid
   category       Category? @relation(fields: [categoryUserId, categoryId], references: [userId, id], onDelete: Restrict)
 
+  /// Solo en gastos: el pago de una deuda. Baja el saldo de la cuenta Y el de la deuda.
+  /// Si la deuda se borra, el gasto se queda en el historial (sin enlace).
+  debtUserId String? @map("debt_user_id") @db.Uuid
+  debtId     String? @map("debt_id") @db.Uuid
+  debt       Debt?   @relation(fields: [debtUserId, debtId], references: [userId, id], onDelete: SetNull)
+
+  /// Si se registró desde una plantilla recurrente: cuál, y qué fecha prevista cubre.
+  recurringUserId String?            @map("recurring_user_id") @db.Uuid
+  recurringId     String?            @map("recurring_id") @db.Uuid
+  recurring       RecurringTemplate? @relation(fields: [recurringUserId, recurringId], references: [userId, id], onDelete: SetNull)
+  occurrenceOn    DateTime?          @map("occurrence_on") @db.Date
+
   description String?  @db.VarChar(120)
   note        String?  @db.VarChar(500)
   /// Identificador que genera el formulario: un doble envío no crea dos registros.
@@ -134,8 +181,175 @@ model Transaction {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([userId, clientRef])
+  /// Una ocurrencia de una plantilla se registra UNA sola vez.
+  @@unique([recurringId, occurrenceOn])
   @@index([userId, occurredOn])
   @@index([userId, accountId, occurredOn])
   @@index([userId, categoryId])
+  @@index([userId, debtId])
   @@map("transactions")
+}
+
+/// Ingresos o gastos que se repiten (sueldo, renta, suscripciones). No se registran solos:
+/// la app avisa cuándo toca y el usuario los registra con un toque (el monto puede variar).
+model RecurringTemplate {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  kind        CategoryKind
+  description String       @db.VarChar(120)
+  /// Monto habitual; se puede cambiar al registrar cada ocurrencia.
+  amount      Decimal      @db.Decimal(14, 2)
+
+  accountId String  @map("account_id") @db.Uuid
+  account   Account @relation(fields: [userId, accountId], references: [userId, id], onDelete: Restrict)
+
+  categoryUserId String?   @map("category_user_id") @db.Uuid
+  categoryId     String?   @map("category_id") @db.Uuid
+  category       Category? @relation(fields: [categoryUserId, categoryId], references: [userId, id], onDelete: Restrict)
+
+  frequency Frequency
+  /// Primera ocurrencia: el ANCLA del calendario. Las siguientes se calculan desde aquí, así
+  /// un cobro del día 31 cae el 28 en febrero y vuelve al 31 en marzo (no "se corre").
+  startOn   DateTime  @map("start_on") @db.Date
+  /// La próxima ocurrencia pendiente. Avanza al registrarla o saltarla.
+  nextDueOn DateTime  @map("next_due_on") @db.Date
+  pausedAt  DateTime? @map("paused_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  transactions Transaction[]
+
+  @@unique([userId, id])
+  @@index([userId, nextDueOn])
+  @@map("recurring_templates")
+}
+
+/// Deudas y obligaciones. El saldo actual NO se guarda: saldo de partida + cargos − pagos.
+model Debt {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String     @map("user_id") @db.Uuid
+  /// Acreedor o nombre ("Visa", "Préstamo de Ana").
+  name             String     @db.VarChar(60)
+  type             DebtType
+  /// Lo que se pidió prestado al inicio.
+  originalAmount   Decimal    @map("original_amount") @db.Decimal(14, 2)
+  /// Lo que se debía el día que se registró en la app.
+  openingBalance   Decimal    @map("opening_balance") @db.Decimal(14, 2)
+  openedOn         DateTime   @map("opened_on") @db.Date
+  /// Opcionales: no todo el mundo los conoce ni le aplican.
+  interestRate     Decimal?   @map("interest_rate") @db.Decimal(6, 3)
+  paymentFrequency Frequency? @map("payment_frequency")
+  dueOn            DateTime?  @map("due_on") @db.Date
+  minimumPayment   Decimal?   @map("minimum_payment") @db.Decimal(14, 2)
+  notes            String?    @db.VarChar(500)
+  /// Marcada como saldada o cerrada (deja de contar como deuda pendiente).
+  closedAt         DateTime?  @map("closed_at") @db.Timestamptz(6)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  adjustments DebtAdjustment[]
+  payments    Transaction[]
+
+  @@unique([userId, id])
+  @@index([userId])
+  @@map("debts")
+}
+
+/// Lo que SUBE el saldo de una deuda: intereses, cargos, compras nuevas con la tarjeta.
+model DebtAdjustment {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  debtId     String   @map("debt_id") @db.Uuid
+  debt       Debt     @relation(fields: [userId, debtId], references: [userId, id], onDelete: Cascade)
+  amount     Decimal  @db.Decimal(14, 2)
+  occurredOn DateTime @map("occurred_on") @db.Date
+  note       String?  @db.VarChar(120)
+  clientRef  String?  @map("client_ref") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([userId, clientRef])
+  @@index([userId, debtId])
+  @@map("debt_adjustments")
+}
+
+/// Metas de ahorro. Ahorrar es APARTAR dinero (aportes), no moverlo: los saldos de las
+/// cuentas no cambian. Lo ahorrado = suma de aportes − retiros.
+model SavingsGoal {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  name         String    @db.VarChar(60)
+  icon         String?   @db.VarChar(16)
+  targetAmount Decimal   @map("target_amount") @db.Decimal(14, 2)
+  targetOn     DateTime? @map("target_on") @db.Date
+
+  /// Opcional: dónde guardas ese dinero.
+  accountUserId String?  @map("account_user_id") @db.Uuid
+  accountId     String?  @map("account_id") @db.Uuid
+  account       Account? @relation(fields: [accountUserId, accountId], references: [userId, id], onDelete: SetNull)
+
+  description String?   @db.VarChar(200)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contributions GoalContribution[]
+
+  @@unique([userId, id])
+  @@index([userId])
+  @@map("savings_goals")
+}
+
+/// Un aporte (+) o un retiro (−) de una meta.
+model GoalContribution {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  goalId     String      @map("goal_id") @db.Uuid
+  goal       SavingsGoal @relation(fields: [userId, goalId], references: [userId, id], onDelete: Cascade)
+  amount     Decimal     @db.Decimal(14, 2)
+  occurredOn DateTime    @map("occurred_on") @db.Date
+  note       String?     @db.VarChar(120)
+  clientRef  String?     @map("client_ref") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([userId, clientRef])
+  @@index([userId, goalId])
+  @@index([userId, occurredOn])
+  @@map("goal_contributions")
+}
+
+/// Presupuestos. Mensual: rige de `startsOn` (día 1) en adelante; al cambiar sus límites se
+/// cierra la versión anterior y empieza otra, así el historial conserva los límites de cada
+/// mes. Por período: de `startsOn` a `endsOn`.
+model Budget {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  name       String       @db.VarChar(60)
+  period     BudgetPeriod
+  startsOn   DateTime     @map("starts_on") @db.Date
+  endsOn     DateTime?    @map("ends_on") @db.Date
+  /// Límite para TODO el gasto del período (opcional).
+  totalLimit Decimal?     @map("total_limit") @db.Decimal(14, 2)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lines BudgetLine[]
+
+  @@unique([userId, id])
+  @@index([userId, startsOn])
+  @@map("budgets")
+}
+
+/// Límite para una categoría de gasto dentro de un presupuesto.
+model BudgetLine {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  budgetId   String   @map("budget_id") @db.Uuid
+  budget     Budget   @relation(fields: [userId, budgetId], references: [userId, id], onDelete: Cascade)
+  categoryId String   @map("category_id") @db.Uuid
+  category   Category @relation(fields: [userId, categoryId], references: [userId, id], onDelete: Restrict)
+  amount     Decimal  @db.Decimal(14, 2)
+
+  @@unique([budgetId, categoryId])
+  @@index([userId, categoryId])
+  @@map("budget_lines")
 }

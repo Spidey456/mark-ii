@@ -4,7 +4,7 @@ import { Decimal } from "@/domain/money";
 import type { AccountType } from "@/domain/types";
 import type { AccountInput } from "@/lib/validation";
 import { isoDateFromDb, isoDateToDb, money } from "../dto";
-import { NotFoundError, ValidationError } from "../errors";
+import { ensureId, NotFoundError, ValidationError } from "../errors";
 import type { Db } from "../prisma";
 
 export interface AccountDTO {
@@ -29,7 +29,10 @@ export interface AccountDTO {
 export async function listAccounts(
   db: Db,
   userId: string,
-  { includeArchived = false } = {},
+  {
+    includeArchived = false,
+    onlyId,
+  }: { includeArchived?: boolean; onlyId?: string } = {},
 ): Promise<AccountDTO[]> {
   const rows = await db.$queryRaw<
     {
@@ -60,7 +63,8 @@ export async function listAccounts(
       ON t."user_id" = a."user_id"
      AND (t."account_id" = a."id" OR t."to_account_id" = a."id")
     WHERE a."user_id" = ${userId}::uuid
-      AND (${includeArchived} OR a."archived_at" IS NULL)
+      AND (${includeArchived || onlyId !== undefined} OR a."archived_at" IS NULL)
+      AND (${onlyId ?? null}::uuid IS NULL OR a."id" = ${onlyId ?? null}::uuid)
     GROUP BY a."id"
     ORDER BY a."archived_at" NULLS FIRST, a."created_at"`;
 
@@ -126,4 +130,109 @@ export async function createAccount(
 
 export async function countAccounts(db: Db, userId: string): Promise<number> {
   return db.account.count({ where: { userId } });
+}
+
+export async function getAccount(
+  db: Db,
+  userId: string,
+  id: string,
+): Promise<AccountDTO> {
+  ensureId(id, "Account");
+  const [account] = await listAccounts(db, userId, { onlyId: id });
+  if (!account) throw new NotFoundError("Account");
+  return account;
+}
+
+/** Nombre, tipo, descripción, saldo inicial y fecha de apertura. La moneda no cambia. */
+export async function updateAccount(
+  db: Db,
+  userId: string,
+  id: string,
+  input: AccountInput,
+): Promise<void> {
+  ensureId(id, "Account");
+  const same = await db.account.findFirst({
+    where: {
+      userId,
+      archivedAt: null,
+      id: { not: id },
+      name: { equals: input.name, mode: "insensitive" },
+    },
+  });
+  if (same) {
+    throw new ValidationError("You already have an account with that name", [
+      { field: "name", message: "You already have an account with that name" },
+    ]);
+  }
+  const { count } = await db.account.updateMany({
+    where: { id, userId },
+    data: {
+      name: input.name,
+      type: input.type,
+      initialBalance: input.initialBalance.toString(),
+      openedOn: isoDateToDb(input.openedOn),
+      description: input.description ?? null,
+    },
+  });
+  if (count === 0) throw new NotFoundError("Account");
+}
+
+/**
+ * Archivar: la cuenta deja de aparecer en los formularios y en el balance total, pero su
+ * historial se conserva. Se puede desarchivar.
+ */
+export async function setAccountArchived(
+  db: Db,
+  userId: string,
+  id: string,
+  archived: boolean,
+): Promise<void> {
+  ensureId(id, "Account");
+  const count = archived
+    ? await db.$executeRaw`UPDATE "accounts" SET "archived_at" = now(), "updated_at" = now()
+        WHERE "id" = ${id}::uuid AND "user_id" = ${userId}::uuid`
+    : (
+        await db.account.updateMany({
+          where: { id, userId },
+          data: { archivedAt: null },
+        })
+      ).count;
+  if (count === 0) throw new NotFoundError("Account");
+}
+
+/** Borrar solo si nunca se usó; si tiene movimientos, se archiva (el historial importa). */
+export async function deleteAccount(
+  db: Db,
+  userId: string,
+  id: string,
+): Promise<void> {
+  ensureId(id, "Account");
+  const [used, recurring] = await Promise.all([
+    db.transaction.count({
+      where: { userId, OR: [{ accountId: id }, { toAccountId: id }] },
+    }),
+    db.recurringTemplate.count({ where: { userId, accountId: id } }),
+  ]);
+  if (used > 0 || recurring > 0) {
+    throw new ValidationError(
+      "This account has history. Archive it instead — nothing will be lost.",
+    );
+  }
+  const { count } = await db.account.deleteMany({ where: { id, userId } });
+  if (count === 0) throw new NotFoundError("Account");
+}
+
+/** Cuentas activas para los selectores de los formularios. */
+export async function accountOptions(
+  db: Db,
+  userId: string,
+): Promise<{ id: string; name: string; type: AccountType; balance: string }[]> {
+  return (await listAccounts(db, userId)).map(
+    ({ id, name, type, balance }) => ({
+      id,
+      name,
+      type,
+      balance,
+    }),
+  );
 }

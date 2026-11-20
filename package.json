@@ -17,7 +17,6 @@
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "db:studio": "prisma studio",
-    "db:verify": "tsx scripts/verify-db.ts",
     "test:isolation": "tsx scripts/test-isolation.ts"
   },
   "dependencies": {
@@ -29,6 +28,7 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "recharts": "3.11.0",
     "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
