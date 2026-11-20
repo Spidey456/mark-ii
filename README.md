@@ -32,6 +32,25 @@ src/
 └── app/          Rutas: (auth), welcome, (app), auth/confirm|callback, dev/preview
 ```
 
+## Producción
+
+La app vive en **Vercel** (región `cle1`, Cleveland, fijada en `vercel.json`), junto a la base
+en **Supabase** (`us-east-2`, Ohio). El código está en un repositorio **privado** de GitHub.
+
+```
+git push ──► GitHub ──► Vercel construye y publica (≈2 min) ──► https://…vercel.app
+```
+
+- **Cada `git push` a `main` publica una versión nueva.** Antes de subir: `npm run check`.
+- **Variables en Vercel:** `DATABASE_URL` (transaction pooler, 6543), `SUPABASE_URL` y
+  `SUPABASE_PUBLISHABLE_KEY`. `DIRECT_URL` solo se usa en tu computadora. `SITE_URL` solo
+  hace falta con un dominio propio.
+- **El build no necesita secretos:** `db.ts` abre la conexión en la primera consulta.
+- **Las migraciones nuevas** se aplican desde tu computadora con `npm run db:migrate`, ANTES
+  de subir el código que las usa.
+- **Supabase gratuito pausa el proyecto tras 7 días sin uso.** Se reactiva desde su panel y
+  los datos no se pierden.
+
 ## Fases
 
 - [ ] **1. Fundación** — estructura, esquema núcleo, aislamiento, auth (correo + Google),

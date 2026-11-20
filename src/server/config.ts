@@ -21,7 +21,15 @@ export function supabaseConfig(): { url: string; key: string } | null {
  * La dirección pública de la app. A ella apuntan los enlaces de los correos de Supabase y el
  * regreso de Google. Sale de la configuración, NUNCA del encabezado Host de la petición: un
  * atacante podría falsificar ese encabezado para que el enlace del correo apunte a su sitio.
+ *
+ * Orden: SITE_URL (para un dominio propio) → la dirección de producción que Vercel pone en
+ * VERCEL_PROJECT_PRODUCTION_URL (la fija la plataforma, sin "https://") → localhost.
  */
 export function siteUrl(): string {
-  return projectOrigin(process.env.SITE_URL) ?? "http://localhost:3000";
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  return (
+    projectOrigin(process.env.SITE_URL) ??
+    (vercel ? projectOrigin(`https://${vercel}`) : null) ??
+    "http://localhost:3000"
+  );
 }

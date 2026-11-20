@@ -18,7 +18,7 @@ En la carpeta `mark-ii`: `Copy-Item .env.example .env.local` y `notepad .env.loc
 | `DIRECT_URL`               | Botón **Connect** → _Session pooler_ (puerto 5432), con tu contraseña                     |
 | `SUPABASE_URL`             | Project Settings → Data API → _Project URL_                                               |
 | `SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → _Publishable key_ (`sb_publishable_…`). **Nunca la secret** |
-| `SITE_URL`                 | Déjala en `http://localhost:3000` por ahora                                               |
+| `SITE_URL`                 | `http://localhost:3000` en tu computadora (en Vercel no hace falta: ver sección 5)        |
 
 ## 3. Autenticación (Authentication → …)
 
@@ -30,7 +30,7 @@ En la carpeta `mark-ii`: `Copy-Item .env.example .env.local` y `notepad .env.loc
 
 **URL Configuration**
 
-- _Site URL_: `http://localhost:3000` (cambiará a la dirección de Vercel al publicar).
+- _Site URL_: `http://localhost:3000` (cambiará a la dirección de Vercel al publicar; sección 5).
 - _Redirect URLs_ — agrega estas dos:
   - `http://localhost:3000/**`
   - `http://192.168.1.15:3000/**` (para probar desde el celular)
@@ -83,7 +83,28 @@ Google no envía correos.
 **En Supabase**: Authentication → Sign In / Providers → **Google** → activar, pegar el
 _Client ID_ y el _Client secret_ → Save.
 
-## 5. Antes de abrirla al público (Fase 5)
+## 5. Publicar en Vercel
+
+1. vercel.com → **Add New → Project** → importa `mark-ii` desde GitHub. Si no aparece:
+   _Configure GitHub App_ → dale acceso a ese repositorio.
+2. Framework: **Next.js** (lo detecta solo). No cambies los comandos de build.
+3. **Environment Variables**: copia estas tres desde tu `.env.local`:
+   - `DATABASE_URL` (transaction pooler, 6543)
+   - `SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY`
+
+   **No** agregues `DIRECT_URL`, que solo usan las migraciones desde tu computadora. Tampoco
+   hace falta `SITE_URL`: en Vercel la app toma sola su dirección de producción. Agrégala solo
+   si algún día usas un dominio propio.
+
+4. **Deploy.** La región de las funciones ya está fijada en `vercel.json`: `cle1`
+   (Cleveland), junto a la base en Ohio (`us-east-2`).
+5. En **Supabase → Authentication → URL Configuration**:
+   - _Site URL_: `https://<tu-app>.vercel.app`
+   - _Redirect URLs_: agrega `https://<tu-app>.vercel.app/**` y conserva las de `localhost`,
+     para que tu computadora siga funcionando.
+
+## 6. Antes de abrirla al público (Fase 5)
 
 - **SMTP propio** (por ejemplo, Resend): el correo de Supabase gratuito envía muy pocos
   mensajes por hora; sirve para probar, no para usuarios reales.
