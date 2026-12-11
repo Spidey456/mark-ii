@@ -36,7 +36,7 @@ export function InfoTip({
       <span
         id={id}
         popover="auto"
-        className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-card border border-border bg-surface p-5 text-left text-ink shadow-card backdrop:bg-black/30"
+        className="glass m-auto w-[min(22rem,calc(100vw-2rem))] rounded-card p-5 text-left text-ink shadow-card [--glass-card:var(--surface)]! [--glass-low:var(--surface)]! backdrop:bg-black/30"
       >
         <span className="block font-semibold">{title}</span>
         <span className="mt-1.5 block text-sm leading-relaxed font-normal text-ink-2">
@@ -46,7 +46,7 @@ export function InfoTip({
           type="button"
           popoverTarget={id}
           popoverTargetAction="hide"
-          className="mt-4 inline-flex min-h-10 items-center rounded-full bg-surface-2 px-4 text-sm font-semibold"
+          className="pane mt-4 inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold"
         >
           Got it
         </button>

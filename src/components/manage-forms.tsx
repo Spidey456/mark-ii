@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import type { AccountType, CategoryKind, Frequency } from "@/domain/types";
 import { EMPTY_FORM, type FormAction } from "@/lib/forms";
 import { FREQUENCY_LABEL, money } from "@/lib/format";
+import { CategoryIcon, IconPicker } from "./category-icon";
 import { ActionButton, ConfirmButton } from "./confirm-button";
 import {
   CategoryChips,
@@ -13,7 +14,7 @@ import {
   SelectField,
   TextField,
 } from "./fields";
-import { IconArchive, IconTrash } from "./icons";
+import { IconArchive, IconTag, IconTrash } from "./icons";
 import { SubmitButton } from "./submit-button";
 import { Field, inputClasses, Notice } from "./ui";
 
@@ -110,7 +111,7 @@ export function AccountEditForm({
 
 // ── Categorías ──────────────────────────────────────────────────────────────
 
-const EMOJIS = [
+const CATEGORY_ICONS = [
   "🛒",
   "🍔",
   "🏠",
@@ -165,20 +166,7 @@ export function NewCategoryForm({ action }: { action: FormAction }) {
         required
       />
       <Field label="Icon (optional)">
-        <div className="flex flex-wrap gap-1.5">
-          {EMOJIS.map((e) => (
-            <button
-              key={e}
-              type="button"
-              aria-pressed={icon === e}
-              aria-label={`Icon ${e}`}
-              onClick={() => setIcon(icon === e ? "" : e)}
-              className={`grid size-10 place-items-center rounded-xl border text-lg ${icon === e ? "border-accent bg-accent-soft" : "border-border bg-surface hover:bg-surface-2"}`}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
+        <IconPicker icons={CATEGORY_ICONS} value={icon} onChange={setIcon} />
       </Field>
       {state.error && <Notice tone="error">{state.error}</Notice>}
       <SubmitButton pending="Adding…" full={false}>
@@ -208,14 +196,7 @@ export function CategoryRow({
     return (
       <li className="flex flex-col gap-3 py-3">
         <form action={submit} className="flex flex-wrap items-start gap-2">
-          <input
-            aria-label="Icon"
-            name="icon"
-            value={icon}
-            maxLength={16}
-            onChange={(e) => setIcon(e.target.value)}
-            className={`${inputClasses} w-16 text-center`}
-          />
+          <input type="hidden" name="icon" value={icon} />
           <input
             aria-label="Name"
             name="name"
@@ -236,6 +217,13 @@ export function CategoryRow({
           >
             Cancel
           </button>
+          <div className="w-full">
+            <IconPicker
+              icons={CATEGORY_ICONS}
+              value={icon}
+              onChange={setIcon}
+            />
+          </div>
         </form>
         {(state.fields.name || state.error) && (
           <Notice tone="error">{state.fields.name ?? state.error}</Notice>
@@ -247,9 +235,12 @@ export function CategoryRow({
     <li className="flex flex-wrap items-center gap-2 py-2.5">
       <span
         aria-hidden
-        className="grid size-9 place-items-center rounded-xl bg-surface-2 text-lg"
+        className="grid size-9 place-items-center rounded-xl bg-surface-2 text-accent"
       >
-        {category.icon || "•"}
+        <CategoryIcon
+          icon={category.icon}
+          fallback={<IconTag className="size-5" />}
+        />
       </span>
       <span
         className={`min-w-0 flex-1 truncate font-medium ${category.archived ? "text-muted" : ""}`}

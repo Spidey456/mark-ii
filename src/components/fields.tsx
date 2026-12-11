@@ -3,6 +3,7 @@
 // controlados al terminar una acción, y si la acción devolvió un error perderías lo escrito.
 
 import type { ReactNode } from "react";
+import { CategoryIcon } from "./category-icon";
 import { Field, inputClasses } from "./ui";
 
 /** Interruptor de 2–4 opciones (más rápido que un menú en el celular). */
@@ -31,12 +32,11 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 font-semibold transition ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 font-semibold transition sm:px-3 [&_svg]:shrink-0 ${
             size === "sm" ? "min-h-9 text-sm" : "min-h-11 text-[15px]"
           } ${
             value === o.value
-              ? (o.activeClassName ??
-                "bg-raised text-ink shadow-sm ring-1 ring-border")
+              ? (o.activeClassName ?? "pane text-ink")
               : "text-muted hover:text-ink-2"
           }`}
         >
@@ -174,7 +174,7 @@ export function SelectField({
   );
 }
 
-/** Pastillas para elegir una categoría (con su emoji). Tocar la elegida la quita. */
+/** Pastillas para elegir una categoría (con su ícono). Tocar la elegida la quita. */
 export function CategoryChips({
   categories,
   value,
@@ -199,11 +199,11 @@ export function CategoryChips({
           onClick={() => onChange(value === c.id ? "" : c.id)}
           className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition ${
             value === c.id
-              ? "border-accent bg-accent text-accent-ink"
-              : "border-border bg-surface text-ink-2 hover:bg-surface-2"
+              ? "gem border-transparent"
+              : "border-line bg-surface-2 text-ink-2 hover:border-accent hover:text-ink"
           }`}
         >
-          {c.icon && <span aria-hidden>{c.icon}</span>}
+          <CategoryIcon icon={c.icon} className="size-4" />
           {c.name}
         </button>
       ))}

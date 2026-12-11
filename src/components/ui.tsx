@@ -2,25 +2,23 @@
 // y cualquier ajuste de marca se hacen en un solo lugar.
 
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { APP_NAME } from "@/lib/brand";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    "bg-accent text-accent-ink shadow-sm hover:brightness-105 active:brightness-95",
-  secondary:
-    "bg-surface text-ink border border-border shadow-sm hover:bg-surface-2 active:bg-surface-2",
+  primary: "gem hover:brightness-110 active:brightness-95",
+  secondary: "pane text-ink hover:brightness-110",
   ghost: "text-ink-2 hover:bg-surface-2 active:bg-surface-2",
-  danger: "bg-expense-soft text-expense hover:brightness-95",
+  danger: "pane [--tint:var(--expense)]! text-expense hover:brightness-110",
 };
 
 /** Clases de un botón: píldora, altura cómoda para el pulgar (≥ 44 px). */
 export function buttonClasses(variant: Variant = "primary", full = false) {
   return [
     "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5",
-    "text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60",
+    "text-[15px] font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60",
     VARIANTS[variant],
     full ? "w-full" : "",
   ].join(" ");
@@ -57,13 +55,17 @@ export function LinkButton({
 export function Card({
   children,
   className = "",
+  tint,
 }: {
   children: ReactNode;
   className?: string;
+  /** Color (token) que tiñe el cristal, p. ej. "var(--series-in)". */
+  tint?: string;
 }) {
   return (
     <div
-      className={`rounded-card border border-border bg-surface p-5 shadow-card ${className}`}
+      className={`glass rounded-card p-5 ${className}`}
+      style={tint ? ({ "--tint": tint } as CSSProperties) : undefined}
     >
       {children}
     </div>
@@ -103,7 +105,7 @@ export function Field({
 
 /** Estilo compartido de inputs y selects. */
 export const inputClasses =
-  "min-h-12 w-full rounded-2xl border border-border bg-surface-2/60 px-4 text-base text-ink placeholder:text-muted transition focus:border-accent focus:bg-surface focus:outline-none aria-[invalid=true]:border-expense";
+  "min-h-12 w-full rounded-2xl border border-line bg-surface-2 px-4 text-base text-ink placeholder:text-muted transition focus:border-accent focus:bg-surface focus:outline-none aria-[invalid=true]:border-expense";
 
 /** Logo: monograma en el color de marca + nombre (que vive en lib/brand.ts). */
 export function Logo({ withName = true }: { withName?: boolean }) {
@@ -111,7 +113,7 @@ export function Logo({ withName = true }: { withName?: boolean }) {
     <span className="inline-flex items-center gap-2.5">
       <span
         aria-hidden
-        className="grid size-9 place-items-center rounded-xl bg-accent text-base font-bold text-accent-ink"
+        className="gem grid size-9 place-items-center rounded-xl text-base font-bold"
       >
         M
       </span>
@@ -135,8 +137,8 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-border px-6 py-8 text-center">
-      <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+    <div className="glass-empty flex flex-col items-center gap-3 rounded-card border border-dashed border-line px-6 py-8 text-center">
+      <span className="pane grid size-12 place-items-center rounded-2xl text-accent">
         {icon}
       </span>
       <div className="flex flex-col gap-1">
@@ -263,10 +265,10 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(Math.min(ratio, 9.99) * 100)}
-      className={`w-full overflow-hidden rounded-full bg-surface-2 ${size === "sm" ? "h-1.5" : "h-2.5"}`}
+      className={`tube w-full overflow-hidden rounded-full ${size === "sm" ? "h-1.5" : "h-2.5"}`}
     >
       <div
-        className={`h-full rounded-full transition-[width] duration-500 ${BAR_TONE[tone]}`}
+        className={`tube-fill h-full rounded-full transition-[width] duration-500 ${BAR_TONE[tone]}`}
         style={{ width: `${width}%` }}
       />
     </div>
@@ -290,7 +292,7 @@ export function Badge({
   };
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${styles[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${styles[tone]}`}
     >
       {children}
     </span>
@@ -345,7 +347,7 @@ export function RowIcon({
     income: "bg-income-soft text-income",
     expense: "bg-expense-soft text-expense",
     warning: "bg-warning-soft text-warning",
-    muted: "bg-surface-2 text-ink-2",
+    muted: "pane text-accent",
   };
   return (
     <span
@@ -368,10 +370,7 @@ export function Disclosure({
   open?: boolean;
 }) {
   return (
-    <details
-      open={open}
-      className="group rounded-card border border-border bg-surface shadow-card"
-    >
+    <details open={open} className="group glass rounded-card">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 font-semibold [&::-webkit-details-marker]:hidden">
         {summary}
         <svg

@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Accounts" };
 
 export default function AccountsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         title="Accounts"
         back={{ href: "/", label: "Home" }}

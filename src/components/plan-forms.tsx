@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import type { DebtType } from "@/domain/types";
 import { EMPTY_FORM, type FormAction } from "@/lib/forms";
 import { DEBT_TYPE_LABEL, FREQUENCY_LABEL, money } from "@/lib/format";
+import { IconPicker } from "./category-icon";
 import { MoneyInput, Segmented, SelectField, TextField } from "./fields";
 import { IconPlus, IconTrash } from "./icons";
 import { SubmitButton } from "./submit-button";
@@ -59,24 +60,7 @@ export function GoalForm({
     <form action={submit} className="flex flex-col gap-5">
       <input type="hidden" name="icon" value={v.icon} />
       <Field label="Icon">
-        <div className="flex flex-wrap gap-2">
-          {GOAL_ICONS.map((icon) => (
-            <button
-              key={icon}
-              type="button"
-              aria-pressed={v.icon === icon}
-              aria-label={`Icon ${icon}`}
-              onClick={() => set("icon")(v.icon === icon ? "" : icon)}
-              className={`grid size-11 place-items-center rounded-2xl border text-xl transition ${
-                v.icon === icon
-                  ? "border-accent bg-accent-soft"
-                  : "border-border bg-surface hover:bg-surface-2"
-              }`}
-            >
-              {icon}
-            </button>
-          ))}
-        </div>
+        <IconPicker icons={GOAL_ICONS} value={v.icon} onChange={set("icon")} />
       </Field>
       <TextField
         label="What are you saving for?"
@@ -683,7 +667,6 @@ export function BudgetForm({
                 .filter((c) => c.id === line.categoryId || !used.has(c.id))
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.icon ? `${c.icon} ` : ""}
                     {c.name}
                   </option>
                 ))}

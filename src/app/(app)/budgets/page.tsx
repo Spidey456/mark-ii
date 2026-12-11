@@ -30,7 +30,7 @@ export const metadata: Metadata = { title: "Budgets" };
 
 export default function BudgetsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
         title="Plan"
         action={
@@ -76,7 +76,7 @@ async function Budgets() {
   ]);
 
   return (
-    <>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-4">
       {monthly && usage ? (
         <Card className="flex flex-col gap-4">
           <CardTitle
@@ -195,6 +195,6 @@ async function Budgets() {
           })}
         </Card>
       )}
-    </>
+    </div>
   );
 }

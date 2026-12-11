@@ -3,29 +3,37 @@
 import { Suspense } from "react";
 import {
   AppHeader,
-  AppHeaderFallback,
+  AppSidebar,
+  AppSidebarFallback,
   BottomNav,
   BottomNavFallback,
 } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { SavedToast } from "@/components/saved-toast";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex flex-1 flex-col">
+    <>
       {/* La navegación lee la ruta actual: va en <Suspense> (Cache Components). */}
-      <Suspense fallback={<AppHeaderFallback />}>
-        <AppHeader />
-      </Suspense>
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 pt-6 pb-28 sm:px-6 md:pb-16">
+      <AppShell
+        sidebar={
+          <Suspense fallback={<AppSidebarFallback />}>
+            <AppSidebar />
+          </Suspense>
+        }
+        header={<AppHeader />}
+        bottomNav={
+          <Suspense fallback={<BottomNavFallback />}>
+            <BottomNav />
+          </Suspense>
+        }
+      >
         {children}
-      </main>
-      <Suspense fallback={<BottomNavFallback />}>
-        <BottomNav />
-      </Suspense>
+      </AppShell>
       {/* useSearchParams necesita un <Suspense> (Cache Components). */}
       <Suspense>
         <SavedToast />
       </Suspense>
-    </div>
+    </>
   );
 }

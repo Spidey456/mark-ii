@@ -3,6 +3,7 @@
 // mejor que porciones de un círculo. El valor y el porcentaje van escritos al lado.
 
 import { money, percent } from "@/lib/format";
+import { CategoryIcon } from "./category-icon";
 
 export function SpendingBars({
   slices,
@@ -22,19 +23,19 @@ export function SpendingBars({
     <ul className="flex flex-col gap-3">
       {slices.map((s) => (
         <li key={s.key} className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="flex min-w-0 items-center gap-1.5 truncate">
-              {s.icon && <span aria-hidden>{s.icon}</span>}
-              {s.name}
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <CategoryIcon icon={s.icon} className="size-4 text-accent" />
+              <span className="truncate">{s.name}</span>
             </span>
             <span className="figures shrink-0 text-ink-2">
               {money(s.total, currency)}{" "}
               <span className="text-muted">· {percent(s.share)}</span>
             </span>
           </div>
-          <div className="h-2 rounded-full bg-surface-2">
+          <div className="tube h-2 rounded-full">
             <div
-              className="h-full rounded-full bg-accent"
+              className="tube-fill h-full rounded-full bg-accent"
               style={{ width: `${(s.share / top) * 100}%` }}
             />
           </div>

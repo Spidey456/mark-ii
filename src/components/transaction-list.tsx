@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { TransactionKind } from "@/domain/types";
 import { dayHeading, KIND_LABEL, signedMoney } from "@/lib/format";
 import { href } from "@/lib/view";
+import { CategoryIcon } from "./category-icon";
 import { IconArrowDown, IconArrowUp, IconRepeat, IconTransfer } from "./icons";
 import { RowIcon } from "./ui";
 
@@ -59,9 +60,11 @@ function Row({
                 : "muted"
           }
         >
-          {t.kind !== "transfer" && t.category?.icon
-            ? t.category.icon
-            : KIND_ICON[t.kind]}
+          {t.kind !== "transfer" && t.category?.icon ? (
+            <CategoryIcon icon={t.category.icon} />
+          ) : (
+            KIND_ICON[t.kind]
+          )}
         </RowIcon>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{title}</span>
@@ -72,8 +75,10 @@ function Row({
                 <span className="sr-only">Recurring ·</span>
               </>
             )}
-            {t.debt && <span className="text-ink-2">Debt payment ·</span>}
-            {detail}
+            {t.debt && (
+              <span className="shrink-0 text-ink-2">Debt payment ·</span>
+            )}
+            <span className="truncate">{detail}</span>
           </span>
         </span>
         <span

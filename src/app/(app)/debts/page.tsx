@@ -2,7 +2,7 @@
 
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { IconCard, IconPlus } from "@/components/icons";
+import { IconCard, IconPlus, IconCheck } from "@/components/icons";
 import { DebtRow } from "@/components/plan-cards";
 import { PlanTabs } from "@/components/plan-tabs";
 import { Skeleton } from "@/components/skeleton";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Debts" };
 
 export default function DebtsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
         title="Plan"
         action={
@@ -61,7 +61,7 @@ async function Debts() {
     );
   }
   return (
-    <>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-4">
       <Card className="flex flex-col gap-1">
         <p className="text-sm font-medium text-ink-2">Left to pay · today</p>
         <p className="figures text-4xl font-semibold tracking-tight">
@@ -73,7 +73,9 @@ async function Debts() {
       </Card>
       <Card className="flex flex-col gap-1">
         {open.length === 0 ? (
-          <p className="text-sm text-muted">Nothing left to pay. 🎉</p>
+          <p className="flex items-center gap-1.5 text-sm text-muted">
+            <IconCheck className="size-4 text-income" /> Nothing left to pay.
+          </p>
         ) : (
           open.map((d) => (
             <DebtRow
@@ -97,6 +99,6 @@ async function Debts() {
           ))}
         </Disclosure>
       )}
-    </>
+    </div>
   );
 }

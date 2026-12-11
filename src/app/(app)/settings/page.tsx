@@ -10,7 +10,7 @@ import {
 } from "@/components/icons";
 import { ProfileSettingsForm } from "@/components/settings-form";
 import { Skeleton } from "@/components/skeleton";
-import { AppearancePicker } from "@/components/theme-toggle";
+import { AppearancePicker } from "@/components/appearance-picker";
 import { SubmitButton } from "@/components/submit-button";
 import { Card } from "@/components/ui";
 import { currencyOptions } from "@/lib/suggestions";

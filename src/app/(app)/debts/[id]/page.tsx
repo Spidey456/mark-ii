@@ -46,7 +46,7 @@ export const metadata: Metadata = { title: "Debt" };
 
 export default function DebtPage({ params }: PageProps<"/debts/[id]">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <Suspense fallback={<Skeleton />}>
         <Debt params={params} />
       </Suspense>

@@ -125,8 +125,7 @@ export function TransactionForm({
                 <IconArrowDown className="size-4 text-expense" /> Expense
               </>
             ),
-            activeClassName:
-              "bg-expense-soft text-ink shadow-sm ring-1 ring-border",
+            activeClassName: "pane text-ink [--tint:var(--expense)]!",
           },
           {
             value: "income",
@@ -135,8 +134,7 @@ export function TransactionForm({
                 <IconArrowUp className="size-4 text-income" /> Income
               </>
             ),
-            activeClassName:
-              "bg-income-soft text-ink shadow-sm ring-1 ring-border",
+            activeClassName: "pane text-ink [--tint:var(--income)]!",
           },
           ...(allowTransfer
             ? [
@@ -147,8 +145,7 @@ export function TransactionForm({
                       <IconTransfer className="size-4 text-accent" /> Transfer
                     </>
                   ),
-                  activeClassName:
-                    "bg-accent-soft text-ink shadow-sm ring-1 ring-border",
+                  activeClassName: "pane text-ink [--tint:var(--accent)]!",
                 },
               ]
             : []),
@@ -260,7 +257,7 @@ export function TransactionForm({
                 onClick={() => set("occurredOn")(d.date)}
                 className={`min-h-9 rounded-full border px-3 text-sm font-medium transition ${
                   v.occurredOn === d.date
-                    ? "border-accent bg-accent-soft text-ink"
+                    ? "pane border-transparent text-ink"
                     : "border-border text-ink-2 hover:bg-surface-2"
                 }`}
               >

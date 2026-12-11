@@ -85,7 +85,7 @@ export function PeriodPicker({
                 onClick={() => setOpen((o) => !o)}
                 className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 font-medium ${
                   period.kind === "range" || open
-                    ? "bg-raised text-ink shadow-sm ring-1 ring-border"
+                    ? "pane text-ink"
                     : "text-muted"
                 }`}
               >
@@ -97,9 +97,7 @@ export function PeriodPicker({
                 href={modeHref[m]}
                 aria-current={period.kind === m ? "true" : undefined}
                 className={`inline-flex min-h-9 items-center rounded-full px-3 font-medium ${
-                  period.kind === m
-                    ? "bg-raised text-ink shadow-sm ring-1 ring-border"
-                    : "text-muted"
+                  period.kind === m ? "pane text-ink" : "text-muted"
                 }`}
               >
                 {m === "month" ? "Month" : "Year"}
@@ -110,7 +108,7 @@ export function PeriodPicker({
       </div>
       {open && (
         <form
-          className="flex flex-wrap items-end gap-2 rounded-card border border-border bg-surface p-3"
+          className="glass flex flex-wrap items-end gap-2 rounded-card p-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (from && to && from <= to) {

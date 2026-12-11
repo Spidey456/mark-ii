@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Categories" };
 
 export default function CategoriesPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         title="Categories"
         subtitle="Yours to name and organize."
@@ -73,14 +73,16 @@ async function Categories() {
           </Link>
         </p>
       </Card>
-      <Group
-        title="Money out"
-        items={active.filter((c) => c.kind === "expense")}
-      />
-      <Group
-        title="Money in"
-        items={active.filter((c) => c.kind === "income")}
-      />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+        <Group
+          title="Money out"
+          items={active.filter((c) => c.kind === "expense")}
+        />
+        <Group
+          title="Money in"
+          items={active.filter((c) => c.kind === "income")}
+        />
+      </div>
       {archived.length > 0 && (
         <Disclosure summary={`Archived (${archived.length})`}>
           <p className="mb-2 text-sm text-muted">

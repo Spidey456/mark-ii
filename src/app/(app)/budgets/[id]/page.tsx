@@ -36,7 +36,7 @@ export const metadata: Metadata = { title: "Budget" };
 
 export default function BudgetPage({ params }: PageProps<"/budgets/[id]">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <Suspense fallback={<Skeleton />}>
         <Budget params={params} />
       </Suspense>

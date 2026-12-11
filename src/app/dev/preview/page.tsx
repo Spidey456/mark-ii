@@ -1,15 +1,21 @@
 // Vista previa de pantallas con datos de EJEMPLO. Solo en desarrollo; en producción, 404.
 // Sirve para revisar el diseño (capturas) sin sesión ni base de datos.
 // Uso: /dev/preview?screen=home|home-empty|reports|add|welcome-1|welcome-2|welcome-3|settings
+// |sign-in|sign-up, y las de ./screens.tsx (activity, budgets, goals, debts, accounts…).
 
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppHeaderFallback, BottomNavFallback } from "@/components/app-nav";
+import {
+  AppHeader,
+  AppSidebarFallback,
+  BottomNavFallback,
+} from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { HomeScreen, type HomeData } from "@/components/screens/home";
 import { ReportsScreen, type ReportView } from "@/components/screens/reports";
 import { ProfileSettingsForm } from "@/components/settings-form";
 import { TransactionForm } from "@/components/transaction-form";
-import { Card, Logo, PageHeader } from "@/components/ui";
+import { Card, PageHeader } from "@/components/ui";
 import {
   AccountForm,
   CategoriesStep,
@@ -17,6 +23,11 @@ import {
   Steps,
 } from "@/components/welcome-steps";
 import { CATEGORY_SUGGESTIONS, currencyOptions } from "@/lib/suggestions";
+import AuthLayout from "../../(auth)/layout";
+import SignInPage from "../../(auth)/sign-in/page";
+import SignUpPage from "../../(auth)/sign-up/page";
+import WelcomeLayout from "../../welcome/layout";
+import { EXTRA_SCREENS } from "./screens";
 import { updateProfileAction } from "../../(app)/actions";
 import { createTransactionAction } from "../../(app)/transactions/actions";
 import {
@@ -261,6 +272,60 @@ const EMPTY_HOME: HomeData = {
   upcoming: [],
 };
 
+const LONG = "Suscripciones y membresías profesionales compartidas";
+const WORST_HOME: HomeData = {
+  ...HOME,
+  totals: { income: "1234567.89", expenses: "9876543.21", net: "-8641975.32" },
+  changes: { income: null, expenses: 12.48 },
+  savingsRate: -7,
+  balance: "-12345678.90",
+  netWorth: "-22345678.90",
+  debt: "10000000.00",
+  accounts: ACCOUNTS.map((a) => ({
+    ...a,
+    name: LONG.slice(0, 40),
+    balance: "-1234567.89",
+  })),
+  budget: HOME.budget && {
+    ...HOME.budget,
+    name: LONG,
+    usage: {
+      ...HOME.budget.usage,
+      lines: HOME.budget.usage.lines.map((l) => ({
+        ...l,
+        name: LONG,
+        spent: "1234567.89",
+        limit: "999999.99",
+        remaining: "-234567.90",
+      })),
+    },
+  },
+  spending: HOME.spending.map((x, i) => ({
+    ...x,
+    name: i ? x.name : LONG,
+    total: "1234567.89",
+  })),
+  goals: HOME.goals.map((x) => ({
+    ...x,
+    name: LONG,
+    saved: "1234567.89",
+    targetAmount: "9999999.99",
+    reached: true,
+  })),
+  debts: HOME.debts.map((x) => ({ ...x, name: LONG, balance: "1234567.89" })),
+  recent: HOME.recent.map((x) => ({
+    ...x,
+    description: LONG,
+    amount: "1234567.89",
+    account: { name: LONG },
+  })),
+  upcoming: HOME.upcoming.map((x) => ({
+    ...x,
+    description: LONG,
+    amount: "1234567.89",
+  })),
+};
+
 const REPORT: ReportView = {
   totals: { income: "29340.00", expenses: "20110.45", net: "9229.55" },
   previous: { income: "26100.00", expenses: "19870.00", net: "6230.00" },
@@ -351,28 +416,46 @@ async function Preview({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { screen } = await searchParams;
+  // Destino que se resalta en la navegación.
+  const path =
+    typeof screen === "string" && !screen.startsWith("home")
+      ? `/${screen}`
+      : "/";
 
   const shell = (children: React.ReactNode) => (
-    <div className="flex flex-1 flex-col">
-      <AppHeaderFallback />
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 pt-6 pb-28 sm:px-6 md:pb-16">
-        {children}
-      </main>
-      <BottomNavFallback />
-    </div>
+    <AppShell
+      sidebar={<AppSidebarFallback path={path} />}
+      header={<AppHeader />}
+      bottomNav={<BottomNavFallback path={path} />}
+    >
+      {children}
+    </AppShell>
   );
   const welcome = (step: number, title: string, children: React.ReactNode) => (
-    <div className="flex min-h-dvh flex-1 flex-col items-center px-4 py-8">
-      <div className="flex w-full max-w-lg flex-col gap-8">
-        <Logo />
-        <Steps current={step} />
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <Card>{children}</Card>
-      </div>
-    </div>
+    <WelcomeLayout params={Promise.resolve({})}>
+      <Steps current={step} />
+      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <Card>{children}</Card>
+    </WelcomeLayout>
   );
 
+  const extra = typeof screen === "string" ? EXTRA_SCREENS[screen] : undefined;
+  if (extra) return shell(extra());
   switch (screen) {
+    case "sign-in":
+    case "sign-up":
+      return (
+        <AuthLayout params={Promise.resolve({})}>
+          {screen === "sign-in" ? (
+            <SignInPage
+              params={Promise.resolve({})}
+              searchParams={Promise.resolve({})}
+            />
+          ) : (
+            <SignUpPage />
+          )}
+        </AuthLayout>
+      );
     case "home-empty":
       return shell(
         <HomeScreen
@@ -384,6 +467,20 @@ async function Preview({
           hour={9}
           data={EMPTY_HOME}
           hasCategories={false}
+        />,
+      );
+    // Peor caso realista: montos grandes y nombres largos.
+    case "home-worst":
+      return shell(
+        <HomeScreen
+          displayName="Aleksandra Wiśniewska-Kowalczyk"
+          currency="USD"
+          period={{ kind: "month", month: MONTH }}
+          currentMonth={MONTH}
+          today={TODAY}
+          hour={20}
+          data={WORST_HOME}
+          hasCategories
         />,
       );
     case "reports":

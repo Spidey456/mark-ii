@@ -4,19 +4,17 @@
 //   • Colores de serie validados para daltonismo (--series-in / --series-out); el verde y el
 //     rojo del texto NO se usan juntos en un gráfico.
 //   • Leyenda siempre visible: el color nunca es la única pista.
-//   • El mes mirado resalta y los demás quedan atenuados; tocar un mes lleva a él.
+//   • Una línea vertical marca el mes mirado; tocar un mes lleva a él.
 //   • "View as table": los mismos números para quien prefiera leerlos.
 //   • Un solo eje: nunca dos escalas en el mismo gráfico.
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -71,7 +69,7 @@ function Tip({
   rows: { label: string; value: string; color: string }[];
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-sm shadow-lg">
+    <div className="glass rounded-xl px-3 py-2 text-sm shadow-lg [--glass-card:var(--surface)]! [--glass-low:var(--surface)]!">
       <p className="mb-1 text-xs text-ink-2">{title}</p>
       {rows.map((r) => (
         <p key={r.label} className="flex items-center gap-2">
@@ -99,7 +97,7 @@ const TREND = [
   { key: "expenses", label: "Expenses", color: "var(--series-out)" },
 ] as const;
 
-/** Ingresos vs. gastos por mes (columnas agrupadas). */
+/** Ingresos vs. gastos por mes (dos líneas con área). */
 export function TrendChart({
   data,
   currency,
@@ -112,6 +110,7 @@ export function TrendChart({
   basePath?: string;
 }) {
   const router = useRouter();
+  const gradient = useId();
   const [table, setTable] = useState(false);
   const go = (month: Month) =>
     router.push(periodHref(basePath, { kind: "month", month }));
@@ -170,17 +169,30 @@ export function TrendChart({
             height="100%"
             initialDimension={{ width: 320, height: 208 }}
           >
-            <BarChart
+            <AreaChart
               data={rows}
-              barGap={2}
-              barCategoryGap="24%"
-              margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
+              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
               onClick={(state) => {
                 const month = state?.activeLabel;
                 if (typeof month === "string") go(month);
               }}
               className="cursor-pointer"
             >
+              <defs>
+                {TREND.map((s) => (
+                  <linearGradient
+                    key={s.key}
+                    id={`${gradient}-${s.key}`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0" stopColor={s.color} stopOpacity={0.32} />
+                    <stop offset="1" stopColor={s.color} stopOpacity={0.03} />
+                  </linearGradient>
+                ))}
+              </defs>
               <CartesianGrid vertical={false} stroke="var(--line)" />
               <XAxis
                 dataKey="month"
@@ -197,7 +209,7 @@ export function TrendChart({
                 tick={AXIS}
               />
               <Tooltip
-                cursor={{ fill: "var(--surface-2)" }}
+                cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3" }}
                 content={({ active, payload, label }) =>
                   active && payload?.length ? (
                     <Tip
@@ -214,25 +226,23 @@ export function TrendChart({
                   ) : null
                 }
               />
+              {selected && <ReferenceLine x={selected} stroke="var(--muted)" />}
               {TREND.map((s) => (
-                <Bar
+                <Area
                   key={s.key}
+                  type="monotone"
                   dataKey={s.key === "income" ? "nIncome" : "nExpenses"}
                   name={s.label}
-                  fill={s.color}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={16}
+                  stroke={s.color}
+                  strokeWidth={2}
+                  fill={`url(#${gradient}-${s.key})`}
+                  fillOpacity={1}
+                  dot={{ r: 4, fill: s.color, strokeWidth: 0, fillOpacity: 1 }}
+                  activeDot={{ r: 6, stroke: "var(--surface)", strokeWidth: 2 }}
                   isAnimationActive={false}
-                >
-                  {rows.map((r) => (
-                    <Cell
-                      key={r.month}
-                      fillOpacity={!selected || r.month === selected ? 1 : 0.45}
-                    />
-                  ))}
-                </Bar>
+                />
               ))}
-            </BarChart>
+            </AreaChart>
           </ResponsiveContainer>
         </div>
       )}

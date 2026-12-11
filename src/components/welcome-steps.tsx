@@ -5,6 +5,7 @@
 import { useActionState, useEffect, useState } from "react";
 import type { CategorySuggestion, CurrencyOption } from "@/lib/suggestions";
 import { currencyForLocale } from "@/lib/suggestions";
+import { CategoryIcon } from "./category-icon";
 import {
   IconBank,
   IconCash,
@@ -194,8 +195,8 @@ export function AccountForm({
               onClick={() => setType(value)}
               className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border text-xs font-medium transition ${
                 type === value
-                  ? "border-accent bg-accent-soft text-ink"
-                  : "border-border bg-surface text-ink-2 hover:bg-surface-2"
+                  ? "pane border-transparent text-ink [--rim-lo:var(--accent)]!"
+                  : "border-line bg-surface-2 text-ink-2 hover:border-accent hover:text-ink"
               }`}
             >
               <Icon className="size-6" />
@@ -300,11 +301,11 @@ export function CategoriesStep({
               onClick={() => toggle(c)}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm transition ${
                 isPicked(c)
-                  ? "border-accent bg-accent text-accent-ink"
-                  : "border-border bg-surface text-ink-2 hover:bg-surface-2"
+                  ? "gem border-transparent"
+                  : "border-line bg-surface-2 text-ink-2 hover:border-accent hover:text-ink"
               }`}
             >
-              <span aria-hidden>{c.icon}</span>
+              <CategoryIcon icon={c.icon} className="size-4" />
               {c.name}
               {isPicked(c) && <IconCheck className="size-4" />}
             </button>
@@ -342,9 +343,7 @@ export function CategoriesStep({
                 aria-pressed={customKind === kind}
                 onClick={() => setCustomKind(kind)}
                 className={`min-h-10 rounded-xl px-3 text-sm font-semibold ${
-                  customKind === kind
-                    ? "bg-raised text-ink shadow-sm ring-1 ring-border"
-                    : "text-muted"
+                  customKind === kind ? "pane text-ink" : "text-muted"
                 }`}
               >
                 {label}

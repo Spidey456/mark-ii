@@ -70,9 +70,7 @@ export function ActivityFilters({
               go({ kind: k.value || undefined, category: undefined })
             }
             className={`inline-flex min-h-9 flex-1 items-center justify-center rounded-full px-3 font-medium whitespace-nowrap ${
-              kind === k.value
-                ? "bg-raised text-ink shadow-sm ring-1 ring-border"
-                : "text-muted"
+              kind === k.value ? "pane text-ink" : "text-muted"
             }`}
           >
             {k.label}
@@ -104,7 +102,6 @@ export function ActivityFilters({
           <option value="none">Uncategorized</option>
           {visibleCategories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.icon ? `${c.icon} ` : ""}
               {c.name}
             </option>
           ))}

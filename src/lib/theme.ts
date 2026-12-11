@@ -9,7 +9,7 @@ export type ThemePreference = "light" | "dark" | "system";
 export const THEME_KEY = "mark2-theme";
 
 /** Colores de la barra del navegador en el celular (igual que --bg de cada tema). */
-const BAR = { light: "#f6f5fa", dark: "#0e0d14" };
+const BAR = { light: "#f4f2fa", dark: "#0e0b1d" };
 
 /**
  * Script en línea (texto, no módulo): se ejecuta antes de que React exista. Expone
@@ -58,13 +58,6 @@ export function setPreference(preference: ThemePreference) {
     root.setAttribute("data-theme", preference === "dark" ? "dark" : "light");
   window.setTimeout(() => root.classList.remove("theme-switching"), 300);
   window.dispatchEvent(new Event("mark2-theme"));
-}
-
-/** El tema que se ve ahora ("light" | "dark"), leído del atributo. */
-export function resolvedTheme(): "light" | "dark" {
-  return document.documentElement.getAttribute("data-theme") === "dark"
-    ? "dark"
-    : "light";
 }
 
 /** Para useSyncExternalStore: avisa cuando cambia el tema o la preferencia. */

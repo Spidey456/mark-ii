@@ -59,9 +59,9 @@ export function SavedToast() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-center px-4 md:bottom-8"
+      className="pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-center px-4 lg:bottom-8"
     >
-      <p className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-bg shadow-lg">
+      <p className="gem inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium">
         <IconCheck className="size-4" /> {message}
       </p>
     </div>

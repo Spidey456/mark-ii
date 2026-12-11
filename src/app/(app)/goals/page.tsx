@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Goals" };
 
 export default function GoalsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
         title="Plan"
         action={
@@ -64,7 +64,7 @@ async function Goals() {
   const saved = sum(active.map((g) => new Decimal(g.saved)));
   const target = sum(active.map((g) => new Decimal(g.targetAmount)));
   return (
-    <>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-4">
       <Card className="flex flex-col gap-1">
         <p className="text-sm font-medium text-ink-2">
           Saved toward your goals
@@ -104,6 +104,6 @@ async function Goals() {
           ))}
         </Disclosure>
       )}
-    </>
+    </div>
   );
 }

@@ -14,9 +14,10 @@ import {
 } from "@/lib/format";
 import { periodHref } from "@/lib/view";
 import { AreaTrend, TrendChart } from "../charts";
-import { IconChart } from "../icons";
+import { IconArrowDown, IconArrowUp, IconChart, IconPiggy } from "../icons";
+import { Kpi } from "../kpi";
 import { PeriodPicker } from "../period-picker";
-import { Card, CardTitle, EmptyState, Stat } from "../ui";
+import { Card, CardTitle, EmptyState } from "../ui";
 
 export interface ReportView {
   totals: { income: string; expenses: string; net: string };
@@ -131,6 +132,8 @@ export function ReportsScreen({
     !data.hasDebts &&
     !data.hasGoals;
   const multiMonth = data.months.length > 1;
+  // Los meses que aún no llegan no cuentan para la tendencia.
+  const past = data.months.filter((m) => m.month <= currentMonth);
 
   return (
     <>
@@ -149,47 +152,57 @@ export function ReportsScreen({
         </EmptyState>
       ) : (
         <>
-          <Card className="flex flex-col gap-5">
+          <section className="flex flex-col gap-4">
             <CardTitle hint={`Compared ${vs.replace("vs ", "with ")}`}>
               Summary
             </CardTitle>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
-              <Stat
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+              <Kpi
                 label="Income"
-                tone="income"
+                icon={<IconArrowUp className="size-5" />}
+                color="var(--series-in)"
                 value={money(data.totals.income, currency)}
                 hint={
                   data.changes.income === null
                     ? "—"
                     : `${changeLabel(data.changes.income)} ${vs}`
                 }
+                values={past.map((m) => Number(m.income))}
               />
-              <Stat
+              <Kpi
                 label="Expenses"
-                tone="expense"
+                icon={<IconArrowDown className="size-5" />}
+                color="var(--series-out)"
                 value={money(data.totals.expenses, currency)}
                 hint={
                   data.changes.expenses === null
                     ? "—"
                     : `${changeLabel(data.changes.expenses)} ${vs}`
                 }
+                values={past.map((m) => Number(m.expenses))}
               />
-              <Stat
+              <Kpi
                 label="Cash flow"
+                icon={<IconChart className="size-5" />}
+                color="var(--series-save)"
                 value={signed(data.totals.net, currency)}
                 hint={`${signed(data.previous.net, currency)} ${vs.replace("vs ", "in ")}`}
+                values={past.map((m) => Number(m.net))}
               />
-              <Stat
+              <Kpi
                 label="Kept"
+                icon={<IconPiggy className="size-5" />}
+                color="var(--accent)"
                 value={
                   data.savingsRate === null
                     ? "—"
                     : percent(Math.max(0, data.savingsRate))
                 }
                 hint="of income, after expenses"
+                values={[]}
               />
             </div>
-          </Card>
+          </section>
 
           <Card className="flex flex-col gap-4">
             <CardTitle
@@ -198,129 +211,137 @@ export function ReportsScreen({
               Income vs expenses
             </CardTitle>
             <TrendChart
-              data={data.months}
+              data={past.length > 0 ? past : data.months}
               currency={currency}
               basePath="/activity"
             />
           </Card>
 
-          {multiMonth && (
-            <Card className="flex flex-col gap-2">
-              <CardTitle>Month by month</CardTitle>
-              <div className="-mx-1 overflow-x-auto">
-                <table className="figures w-full text-xs sm:text-sm">
-                  <thead className="text-xs text-muted">
-                    <tr>
-                      <th className="px-1 py-1 text-left font-normal">Month</th>
-                      <th className="px-1 py-1 text-right font-normal">In</th>
-                      <th className="px-1 py-1 text-right font-normal">Out</th>
-                      <th className="px-1 py-1 text-right font-normal">Net</th>
-                      {data.hasGoals && (
-                        <th className="px-1 py-1 text-right font-normal">
-                          Saved
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+            {multiMonth && (
+              <Card className="flex min-w-0 flex-col gap-2 lg:row-span-2">
+                <CardTitle>Month by month</CardTitle>
+                <div className="-mx-1 overflow-x-auto">
+                  <table className="figures w-full text-xs sm:text-sm">
+                    <thead className="text-xs text-muted">
+                      <tr>
+                        <th className="px-1 py-1 text-left font-normal">
+                          Month
                         </th>
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.months.map((m) => (
-                      <tr key={m.month} className="border-t border-line">
-                        <td className="px-1 py-2">
-                          <Link
-                            href={periodHref("/", {
-                              kind: "month",
-                              month: m.month,
-                            })}
-                            className="font-medium underline-offset-4 hover:underline"
-                          >
-                            {monthShort(m.month)}
-                          </Link>
-                        </td>
-                        <td className="px-1 py-2 text-right text-income">
-                          {money(m.income, currency)}
-                        </td>
-                        <td className="px-1 py-2 text-right">
-                          {money(m.expenses, currency)}
-                        </td>
-                        <td
-                          className={`px-1 py-2 text-right font-medium ${m.net.startsWith("-") ? "text-expense" : ""}`}
-                        >
-                          {signed(m.net, currency)}
-                        </td>
+                        <th className="px-1 py-1 text-right font-normal">In</th>
+                        <th className="px-1 py-1 text-right font-normal">
+                          Out
+                        </th>
+                        <th className="px-1 py-1 text-right font-normal">
+                          Net
+                        </th>
                         {data.hasGoals && (
-                          <td className="px-1 py-2 text-right text-ink-2">
-                            {money(m.saved, currency)}
-                          </td>
+                          <th className="px-1 py-1 text-right font-normal">
+                            Saved
+                          </th>
                         )}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          )}
+                    </thead>
+                    <tbody>
+                      {data.months.map((m) => (
+                        <tr key={m.month} className="border-t border-line">
+                          <td className="px-1 py-2">
+                            <Link
+                              href={periodHref("/", {
+                                kind: "month",
+                                month: m.month,
+                              })}
+                              className="font-medium underline-offset-4 hover:underline"
+                            >
+                              {monthShort(m.month)}
+                            </Link>
+                          </td>
+                          <td className="px-1 py-2 text-right text-income">
+                            {money(m.income, currency)}
+                          </td>
+                          <td className="px-1 py-2 text-right">
+                            {money(m.expenses, currency)}
+                          </td>
+                          <td
+                            className={`px-1 py-2 text-right font-medium ${m.net.startsWith("-") ? "text-expense" : ""}`}
+                          >
+                            {signed(m.net, currency)}
+                          </td>
+                          {data.hasGoals && (
+                            <td className="px-1 py-2 text-right text-ink-2">
+                              {money(m.saved, currency)}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
 
-          <Card className="flex flex-col gap-3">
-            <CardTitle>Spending by category</CardTitle>
-            <Comparison
-              rows={data.expenses}
-              currency={currency}
-              vs={vs}
-              empty="No expenses in this period."
-            />
-          </Card>
-
-          <Card className="flex flex-col gap-3">
-            <CardTitle>Income by source</CardTitle>
-            <Comparison
-              rows={data.income}
-              currency={currency}
-              vs={vs}
-              empty="No income in this period."
-            />
-          </Card>
-
-          {data.hasGoals && (
-            <Card className="flex flex-col gap-2">
-              <CardTitle href="/goals" linkLabel="Goals">
-                Savings
-              </CardTitle>
-              <p className="text-sm text-ink-2">
-                You set aside{" "}
-                <span className="figures font-semibold text-ink">
-                  {signed(data.savedInPeriod, currency).replace("+", "")}
-                </span>{" "}
-                toward your goals in this period.
-              </p>
-            </Card>
-          )}
-
-          {data.hasDebts && (
             <Card className="flex flex-col gap-3">
-              <CardTitle
-                href="/debts"
-                linkLabel="Debts"
-                hint={`Now ${money(data.debtNow, currency)} · ${data.debtChange.startsWith("-") ? `down ${money(data.debtChange.slice(1), currency)}` : data.debtChange === "0.00" ? "no change" : `up ${money(data.debtChange, currency)}`} over the period`}
-              >
-                Debt over time
-              </CardTitle>
-              {multiMonth ? (
-                <AreaTrend
-                  data={data.months.map((m) => ({
-                    month: m.month,
-                    value: m.debt,
-                  }))}
-                  currency={currency}
-                  label="Debt"
-                />
-              ) : (
-                <p className="text-sm text-muted">
-                  At the end of {monthLabel(data.months[0].month)}:{" "}
-                  {money(data.months[0].debt, currency)}.
-                </p>
-              )}
+              <CardTitle>Spending by category</CardTitle>
+              <Comparison
+                rows={data.expenses}
+                currency={currency}
+                vs={vs}
+                empty="No expenses in this period."
+              />
             </Card>
-          )}
+
+            <Card className="flex flex-col gap-3">
+              <CardTitle>Income by source</CardTitle>
+              <Comparison
+                rows={data.income}
+                currency={currency}
+                vs={vs}
+                empty="No income in this period."
+              />
+            </Card>
+
+            {data.hasGoals && (
+              <Card className="flex flex-col gap-2">
+                <CardTitle href="/goals" linkLabel="Goals">
+                  Savings
+                </CardTitle>
+                <p className="text-sm text-ink-2">
+                  You set aside{" "}
+                  <span className="figures font-semibold text-ink">
+                    {signed(data.savedInPeriod, currency).replace("+", "")}
+                  </span>{" "}
+                  toward your goals in this period.
+                </p>
+              </Card>
+            )}
+
+            {data.hasDebts && (
+              <Card className="flex flex-col gap-3">
+                <CardTitle
+                  href="/debts"
+                  linkLabel="Debts"
+                  hint={`Now ${money(data.debtNow, currency)} · ${data.debtChange.startsWith("-") ? `down ${money(data.debtChange.slice(1), currency)}` : data.debtChange === "0.00" ? "no change" : `up ${money(data.debtChange, currency)}`} over the period`}
+                >
+                  Debt over time
+                </CardTitle>
+                {multiMonth ? (
+                  <AreaTrend
+                    data={data.months.map((m) => ({
+                      month: m.month,
+                      value: m.debt,
+                    }))}
+                    currency={currency}
+                    label="Debt"
+                  />
+                ) : (
+                  <p className="text-sm text-muted">
+                    At the end of {monthLabel(data.months[0].month)}:{" "}
+                    {money(data.months[0].debt, currency)}.
+                  </p>
+                )}
+              </Card>
+            )}
+          </div>
         </>
       )}
     </>

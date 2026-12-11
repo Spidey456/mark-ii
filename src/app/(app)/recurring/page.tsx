@@ -2,6 +2,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CategoryIcon } from "@/components/category-icon";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/confirm-button";
 import { IconPlus, IconRepeat } from "@/components/icons";
@@ -26,7 +27,7 @@ export const metadata: Metadata = { title: "Recurring" };
 
 export default function RecurringPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         title="Recurring"
         subtitle="Things that repeat — record each one with a tap."
@@ -132,7 +133,10 @@ async function Recurring() {
                 className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-3 hover:bg-surface-2"
               >
                 <RowIcon tone={r.kind === "income" ? "income" : "muted"}>
-                  {r.category?.icon ?? <IconRepeat />}
+                  <CategoryIcon
+                    icon={r.category?.icon}
+                    fallback={<IconRepeat />}
+                  />
                 </RowIcon>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{r.description}</span>

@@ -4,6 +4,8 @@
 import Link from "next/link";
 import type { UsageStatus } from "@/domain/budgets";
 import { money, percent, relativeDue, shortDate } from "@/lib/format";
+import { CategoryIcon } from "./category-icon";
+import { IconCheck } from "./icons";
 import { Badge, ProgressBar, type Tone } from "./ui";
 
 export interface GoalSummary {
@@ -34,13 +36,16 @@ export function GoalRow({
     >
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 font-medium">
-          <span aria-hidden className="text-lg">
-            {goal.icon ?? "🎯"}
-          </span>
+          <CategoryIcon
+            icon={goal.icon ?? "🎯"}
+            className="size-5 text-accent"
+          />
           <span className="truncate">{goal.name}</span>
         </span>
         {goal.reached ? (
-          <Badge tone="income">Reached 🎉</Badge>
+          <Badge tone="income">
+            <IconCheck className="size-3.5" /> Reached
+          </Badge>
         ) : (
           <span className="figures shrink-0 text-sm text-ink-2">
             {percent(goal.ratio)}
@@ -166,10 +171,10 @@ export function UsageRow({
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <span
-          className={`flex min-w-0 items-center gap-1.5 truncate ${big ? "font-semibold" : "text-sm font-medium"}`}
+          className={`flex min-w-0 items-center gap-1.5 ${big ? "font-semibold" : "text-sm font-medium"}`}
         >
-          {icon && <span aria-hidden>{icon}</span>}
-          {label}
+          <CategoryIcon icon={icon} className="size-4 text-accent" />
+          <span className="truncate">{label}</span>
         </span>
         {usage.status !== "ok" && (
           <Badge tone={STATUS_TONE[usage.status]}>

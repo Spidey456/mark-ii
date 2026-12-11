@@ -1,9 +1,10 @@
 // Una meta: progreso, aportar/retirar, historial, editar, archivar y borrar.
 
 import type { Metadata } from "next";
+import { CategoryIcon } from "@/components/category-icon";
 import { Suspense } from "react";
 import { ActionButton, ConfirmButton } from "@/components/confirm-button";
-import { IconArchive, IconTrash } from "@/components/icons";
+import { IconArchive, IconTrash, IconCheck } from "@/components/icons";
 import { ContributionForm, GoalForm } from "@/components/plan-forms";
 import { Skeleton } from "@/components/skeleton";
 import {
@@ -31,7 +32,7 @@ export const metadata: Metadata = { title: "Goal" };
 
 export default function GoalPage({ params }: PageProps<"/goals/[id]">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <Suspense fallback={<Skeleton />}>
         <Goal params={params} />
       </Suspense>
@@ -54,7 +55,10 @@ async function Goal({ params }: Pick<PageProps<"/goals/[id]">, "params">) {
       <PageHeader
         title={
           <span className="flex items-center gap-3">
-            <span aria-hidden>{goal.icon ?? "🎯"}</span>
+            <CategoryIcon
+              icon={goal.icon ?? "🎯"}
+              className="size-7 text-accent"
+            />
             {goal.name}
           </span>
         }
@@ -64,7 +68,9 @@ async function Goal({ params }: Pick<PageProps<"/goals/[id]">, "params">) {
           goal.archived ? (
             <Badge>Archived</Badge>
           ) : goal.reached ? (
-            <Badge tone="income">Reached 🎉</Badge>
+            <Badge tone="income">
+              <IconCheck className="size-3.5" /> Reached
+            </Badge>
           ) : undefined
         }
       />

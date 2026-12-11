@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Identidad visual de Mark II: joven, limpia, sin parecer un banco.
+ * Identidad visual de Mark II: un panel de cristal sobre un paisaje. Joven, sin parecer un banco.
  * Colores como VARIABLES con nombre de rol; los componentes usan el rol y el modo oscuro solo
  * redefine valores aquí. Contrastes calculados (WCAG): texto ≥ 4.5:1, botones ≥ 5:1.
  *
@@ -13,22 +13,39 @@
 /* `dark:` de Tailwind sigue al atributo, no solo a la preferencia del sistema. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* La paleta (elegida por el usuario, 2026-12): de la noche a la bruma. Los roles salen de aquí. */
+:root {
+  --p-night: #0e0b1d;
+  --p-indigo: #2a1e4d;
+  --p-plum: #5a3b8c;
+  --p-lilac: #8b7cc7;
+  --p-mist: #c9c2e3;
+  --p-slate: #3a3a52;
+}
+
 :root {
   color-scheme: light;
-  --bg: #f6f5fa; /* plano de la página, con un toque lavanda */
+  --bg: #f4f2fa; /* plano de la página, con un toque lavanda */
   --surface: #ffffff; /* tarjetas */
-  --surface-2: #efeef6; /* campos, chips, pistas de barras */
+  --surface-2: rgba(
+    90,
+    59,
+    140,
+    0.08
+  ); /* campos, chips, pistas (velo sobre el cristal) */
   --raised: #ffffff; /* opción elegida en interruptores (sobre surface-2) */
-  --ink: #14131b; /* texto principal */
-  --ink-2: #5d5b6b; /* texto secundario (6.6:1) */
-  --muted: #6c6a7e; /* etiquetas y ayudas (5.1:1) */
-  --line: #e7e5f0; /* divisores */
-  --border: rgba(20, 19, 27, 0.08);
-  --accent: #5b4cf0; /* violeta eléctrico: marca y acción principal (5.6:1 con blanco) */
+  --ink: var(--p-night); /* texto principal */
+  --ink-2: var(--p-slate); /* texto secundario */
+  --muted: #504d68; /* etiquetas y ayudas */
+  --line: rgba(42, 30, 77, 0.13); /* divisores */
+  --border: rgba(42, 30, 77, 0.09);
+  --accent: var(
+    --p-plum
+  ); /* ciruela: marca y acción principal (8.6:1 con blanco) */
   --accent-ink: #ffffff; /* texto sobre el acento */
-  --accent-ink-2: #e6e4fd; /* texto secundario sobre el acento (4.5:1) */
-  --hero-chip: #5043d3; /* pastillas dentro de la tarjeta violeta (blanco encima: 6.8:1) */
-  --accent-soft: #ebe8ff; /* fondos suaves de la marca */
+  --accent-ink-2: #ddd7f0; /* texto secundario sobre el acento (4.5:1) */
+  --hero-chip: #4a2f78; /* pastillas dentro de la tarjeta violeta (blanco encima: 10.7:1) */
+  --accent-soft: #e6e0f5; /* fondos suaves de la marca */
   --income: #0e7a4b; /* +dinero (5.4:1) */
   --expense: #d14343; /* −dinero y errores (4.6:1) */
   --income-soft: #e3f5ec;
@@ -37,38 +54,181 @@
   --warning-soft: #fdf3e2;
   /* Series de gráficos: validadas para daltonismo (ΔE ≥ 9 en todos los pares). El verde y
      rojo de arriba NO sirven juntos en un gráfico: para un daltónico son casi iguales. */
-  --series-in: #1baf7a;
-  --series-out: #eb6834;
-  --series-save: #6250d6;
-  --shadow: 0 1px 2px rgba(20, 19, 27, 0.04), 0 8px 24px rgba(20, 19, 27, 0.05);
+  --series-in: #6d4bb0;
+  --series-out: #d9633a;
+  --series-save: #1b9a86;
+  /* Los mismos colores usados como TEXTO: más contraste, porque el cristal deja ver el fondo. */
+  --accent-text: var(--p-plum);
+  --expense-text: #9d2121;
+  --income-text: #0a6039;
+  --warning-text: #95430a;
+  --shadow: 0 1px 2px rgba(20, 19, 27, 0.04), 0 8px 24px rgba(20, 19, 27, 0.06);
+
+  /*
+   * Cristal. Se lee de atrás hacia adelante: paisaje → panel → barra lateral → tarjetas.
+   * Solo el panel y las barras del celular desenfocan (backdrop-filter); las tarjetas logran
+   * el efecto con transparencia, borde y brillo, que no cuestan nada al desplazarse.
+   */
+  --glass-panel: rgba(255, 255, 255, 0.56);
+  --glass-side: rgba(255, 255, 255, 0.42); /* sobre el panel: más densa */
+  --glass-card: rgba(255, 255, 255, 0.62);
+  --glass-form: rgba(255, 255, 255, 0.9); /* tarjetas con campos: más opacas */
+  --glass-bar: rgba(255, 255, 255, 0.78); /* barras flotantes del celular */
+  --glass-active: rgba(
+    255,
+    255,
+    255,
+    0.85
+  ); /* destino actual en la barra lateral */
+  --glass-edge: rgba(42, 30, 77, 0.1); /* borde */
+  --glass-shine: rgba(
+    255,
+    255,
+    255,
+    0.95
+  ); /* borde de arriba, donde pega la luz */
+  --glass-sheen: rgba(
+    255,
+    255,
+    255,
+    0.45
+  ); /* brillo suave en la mitad de arriba */
+  --glass-blur: 28px;
+  --glass-shadow: 0 24px 64px -16px rgba(42, 30, 77, 0.32);
+  /* Vidrio pulido (referencia: cápsulas violeta). `rim` es el filo, `spec` el destello de las
+     esquinas, `lens` el reflejo curvo del costado y `depth` la luz que se junta abajo. */
+  --rim-hi: #ffffff;
+  --rim-lo: rgba(109, 75, 176, 0.3);
+  --spec: rgba(255, 255, 255, 0.95);
+  --lens: rgba(109, 75, 176, 0.24);
+  --depth: rgba(139, 92, 246, 0.2);
+  --glass-low: rgba(222, 211, 248, 0.5); /* mitad de abajo de la tarjeta */
+  --pane: rgba(255, 255, 255, 0.55);
+  /* Vidrio violeta lleno: botones principales y saldo. Texto blanco encima: ≥ 5.4:1. */
+  --gem-top: var(--p-plum);
+  --gem-low: #8440d6;
+  --gem-rim: #e7d4ff;
+  --gem-glow: rgba(109, 55, 190, 0.5);
+  --tint-strength: 20%; /* cuánto tiñe cada indicador a su tarjeta */
+
+  /* Paisaje. Sale de los colores de la marca: si cambian, cambia con ellos. */
+  --sky-top: var(--bg); /* la bruma baja */
+  --sky-low: var(--p-mist);
+  --orb: color-mix(in oklab, var(--p-lilac) 55%, #ffffff);
+  --ridge-1: var(--p-mist);
+  --ridge-2: color-mix(in oklab, var(--p-lilac) 55%, var(--bg));
+  --ridge-3: color-mix(in oklab, var(--p-lilac) 85%, var(--bg));
+  --ridge-4: color-mix(in oklab, var(--p-plum) 58%, var(--bg));
+  --ridge-line: rgba(255, 255, 255, 0.55);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e0d14;
-  --surface: #17161f;
-  --surface-2: #211f2c;
-  --raised: #2c2a3a;
-  --ink: #f4f3fa;
-  --ink-2: #b9b7c9;
-  --muted: #8e8ba3;
-  --line: #262433;
-  --border: rgba(255, 255, 255, 0.08);
-  --accent: #8f84ff;
-  --accent-ink: #0e0d14; /* en oscuro, texto oscuro sobre violeta claro (6.4:1) */
-  --accent-ink-2: #282543; /* (4.8:1) */
-  --hero-chip: #9c93ff; /* (texto oscuro encima: 7.4:1) */
-  --accent-soft: #24204a;
+  --bg: var(--p-night);
+  --surface: #1b1533;
+  --surface-2: rgba(201, 194, 227, 0.11);
+  --raised: rgba(201, 194, 227, 0.22);
+  --ink: #f4f1fc;
+  --ink-2: #d3cdea;
+  --muted: #bdb5d8;
+  --line: rgba(201, 194, 227, 0.15);
+  --border: rgba(201, 194, 227, 0.1);
+  --accent: var(--p-lilac);
+  --accent-ink: var(--p-night); /* en oscuro, texto oscuro sobre lila (5.4:1) */
+  --accent-ink-2: #1c1438; /* (4.8:1) */
+  --hero-chip: #9c8ed4; /* (texto oscuro encima: 6.7:1) */
+  --accent-soft: rgba(139, 124, 199, 0.24);
   --income: #3dd68c;
   --expense: #ff7a7a;
-  --income-soft: #12291f;
-  --expense-soft: #2e1618;
+  --income-soft: rgba(61, 214, 140, 0.15);
+  --expense-soft: rgba(255, 122, 122, 0.15);
   --warning: #f5a524;
-  --warning-soft: #2e2210;
-  --series-in: #199e70;
-  --series-out: #d95926;
-  --series-save: #9085e9;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --warning-soft: rgba(245, 165, 36, 0.1);
+  --series-in: #9a86e0;
+  --series-out: #d9663a;
+  --series-save: #2aa68f;
+  --accent-text: var(--p-mist);
+  --expense-text: #ffa3a3;
+  --income-text: var(--income);
+  --warning-text: #ffcb70;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.18);
+
+  --glass-panel: rgba(14, 11, 29, 0.66);
+  --glass-side: rgba(14, 11, 29, 0.42);
+  --glass-card: rgba(58, 58, 82, 0.34);
+  --glass-form: rgba(27, 21, 51, 0.88);
+  --glass-bar: rgba(14, 11, 29, 0.84);
+  --glass-active: rgba(201, 194, 227, 0.17);
+  --glass-edge: rgba(201, 194, 227, 0.14);
+  --glass-shine: rgba(201, 194, 227, 0.36);
+  --glass-sheen: rgba(201, 194, 227, 0.06);
+  --glass-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.6);
+  --rim-hi: rgba(236, 226, 255, 0.85);
+  --rim-lo: rgba(167, 139, 230, 0.26);
+  --spec: rgba(240, 232, 255, 0.64);
+  --lens: rgba(206, 184, 255, 0.34);
+  --depth: rgba(139, 70, 240, 0.28);
+  --glass-low: rgba(66, 36, 122, 0.36);
+  --pane: rgba(120, 92, 190, 0.2);
+  --gem-top: #55309a;
+  --gem-low: #8b3fe0;
+  --gem-rim: #f0dcff;
+  --gem-glow: rgba(139, 63, 224, 0.55);
+  --tint-strength: 26%;
+
+  --sky-low: var(--p-indigo);
+  --orb: color-mix(
+    in oklab,
+    var(--p-lilac) 60%,
+    #b04dff
+  ); /* resplandor violeta */
+  --ridge-1: var(--p-slate);
+  --ridge-2: var(--p-plum);
+  --ridge-3: color-mix(in oklab, var(--p-plum) 45%, var(--p-indigo));
+  --ridge-4: var(--p-indigo);
+  --ridge-line: rgba(201, 194, 227, 0.22);
+}
+
+/* Menos transparencia (ajuste del sistema): superficies sólidas y sin desenfoque. El selector
+   con atributo iguala al del tema oscuro para poder ganarle. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] {
+    --glass-panel: var(--bg);
+    --glass-side: var(--surface);
+    --glass-card: var(--surface);
+    --glass-form: var(--surface);
+    --glass-bar: var(--surface);
+    --glass-sheen: transparent;
+    --glass-blur: 0px;
+    --spec: transparent;
+    --lens: transparent;
+    --depth: transparent;
+    --glass-low: var(--surface);
+    --pane: var(--surface-2);
+  }
+}
+
+/* Más contraste: sólido y con bordes marcados. */
+@media (prefers-contrast: more) {
+  :root[data-theme] {
+    --glass-panel: var(--bg);
+    --glass-side: var(--surface);
+    --glass-card: var(--surface);
+    --glass-form: var(--surface);
+    --glass-bar: var(--surface);
+    --glass-sheen: transparent;
+    --spec: transparent;
+    --lens: transparent;
+    --depth: transparent;
+    --glass-low: var(--surface);
+    --pane: var(--surface-2);
+    --rim-hi: var(--ink-2);
+    --rim-lo: var(--ink-2);
+    --glass-edge: var(--ink-2);
+    --glass-shine: var(--ink-2);
+    --muted: var(--ink-2);
+    --tint-strength: 0%;
+  }
 }
 
 @theme inline {
@@ -86,6 +246,10 @@
   --color-accent-ink-2: var(--accent-ink-2);
   --color-hero-chip: var(--hero-chip);
   --color-accent-soft: var(--accent-soft);
+  --text-color-accent: var(--accent-text);
+  --text-color-income: var(--income-text);
+  --text-color-expense: var(--expense-text);
+  --text-color-warning: var(--warning-text);
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-income-soft: var(--income-soft);
@@ -96,7 +260,8 @@
   --color-series-out: var(--series-out);
   --color-series-save: var(--series-save);
   --shadow-card: var(--shadow);
-  --radius-card: 1.25rem;
+  --radius-card: 1.5rem;
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --animate-rise: rise 0.28s ease-out both;
@@ -118,6 +283,225 @@ body {
   color: var(--ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Detalles del navegador que también son parte del diseño. */
+::selection {
+  background: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+html {
+  scrollbar-color: color-mix(in oklab, var(--accent) 40%, transparent)
+    transparent;
+}
+a,
+button,
+summary {
+  touch-action: manipulation;
+}
+/* En columnas angostas, el ícono del calendario no debe tapar el año. */
+input[type="date"] {
+  padding-inline: 0.75rem;
+}
+button,
+summary {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/*
+ * Panel de cristal que contiene la app. El cristal va en ::before y no en el panel mismo
+ * porque backdrop-filter atraparía a los hijos con position: fixed.
+ * Celular: un velo fijo sobre todo el paisaje. Computadora: la hoja flotante.
+ */
+.glass-panel {
+  position: relative;
+  isolation: isolate;
+}
+.glass-panel::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--glass-panel);
+}
+@media (width >= 64rem) {
+  .glass-panel::before {
+    position: absolute;
+    border-radius: inherit;
+    border: 1px solid var(--glass-edge);
+    border-top-color: var(--glass-shine);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+  }
+}
+
+/*
+ * Vidrio pulido. Tres versiones del mismo material:
+ *   .glass  tarjetas · .pane  controles (botón secundario, opción elegida) · .gem  violeta lleno
+ * ::before lleva los reflejos (debajo del contenido) y ::after el filo. Nada desenfoca, así que
+ * una pantalla llena de tarjetas no cuesta nada al desplazarse.
+ * `--tint` (opcional, en línea) tiñe el vidrio con el color de su indicador.
+ */
+.glass,
+.pane,
+.gem {
+  --tint: transparent;
+  --rim: 1.5px;
+  --spot: 1rem;
+  --spot-x: 90%;
+  --spot-w: min(46%, 10rem);
+  isolation: isolate;
+}
+.glass:not([popover]),
+.pane,
+.gem {
+  position: relative;
+}
+.glass::before,
+.pane::before,
+.gem::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* Destellos: arriba a la derecha y abajo a la izquierda, como en la referencia. */
+  background:
+    radial-gradient(
+        closest-side,
+        var(--spec),
+        color-mix(in oklab, var(--spec) 45%, transparent) 40%,
+        transparent
+      )
+      var(--spot-x) -0.7em / var(--spot-w) 1.5em no-repeat,
+    radial-gradient(
+        closest-side,
+        var(--spec),
+        color-mix(in oklab, var(--spec) 40%, transparent) 40%,
+        transparent
+      )
+      calc(100% - var(--spot-x)) calc(100% + 0.7em) / var(--spot-w) 1.4em
+      no-repeat;
+  font-size: var(--spot);
+  /* Reflejo curvo: entra por la izquierda y da la vuelta abajo. */
+  box-shadow:
+    inset 1px -1px 0 color-mix(in oklab, var(--lens) 55%, transparent),
+    inset 7px -5px 9px -7px var(--lens);
+}
+.glass::after,
+.pane::after,
+.gem::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--rim);
+  pointer-events: none;
+  background: linear-gradient(
+    205deg,
+    var(--rim-hi),
+    var(--rim-lo) 24%,
+    var(--rim-lo) 66%,
+    var(--rim-hi)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.glass {
+  background:
+    linear-gradient(to bottom, var(--glass-sheen), transparent 55%),
+    linear-gradient(
+      165deg,
+      color-mix(in oklab, var(--tint) var(--tint-strength), transparent),
+      color-mix(in oklab, var(--tint) 5%, transparent)
+    ),
+    linear-gradient(to bottom, var(--glass-card), var(--glass-low));
+  box-shadow:
+    inset 0 -2rem 2.5rem -2rem var(--depth),
+    var(--shadow);
+}
+/* En piezas chicas el destello es más bajo, para no llegar al texto. */
+.pane,
+.gem:is(a, button) {
+  --spot: 0.75rem;
+}
+.pane {
+  --rim: 1px;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in oklab, var(--tint) 30%, transparent),
+      color-mix(in oklab, var(--tint) 14%, transparent)
+    ),
+    var(--pane);
+  box-shadow:
+    inset 0 -0.75rem 1rem -0.75rem var(--depth),
+    0 2px 8px -2px rgba(14, 11, 29, 0.18);
+}
+.gem {
+  /* Encima del violeta el texto es blanco en los dos temas. */
+  --accent-ink: #ffffff;
+  --accent-ink-2: #f0e6ff;
+  --hero-chip: rgba(14, 11, 29, 0.24);
+  --rim-hi: var(--gem-rim);
+  --rim-lo: color-mix(in oklab, var(--gem-rim) 45%, transparent);
+  --spec: rgba(255, 255, 255, 0.75);
+  --lens: rgba(255, 235, 255, 0.5);
+  color: var(--accent-ink);
+  background: linear-gradient(to bottom, var(--gem-top), var(--gem-low));
+  box-shadow: 0 10px 26px -10px var(--gem-glow);
+}
+/* Opción elegida dentro de una lista: mismo vidrio violeta, sin sombra que ensucie a las demás. */
+.gem[aria-pressed="true"] {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Barra de progreso: el hueco y el líquido de un tubo de vidrio. */
+.tube {
+  background: var(--surface-2);
+  box-shadow:
+    inset 0 0 0 1px var(--rim-lo),
+    inset 0 1px 3px rgba(14, 11, 29, 0.25);
+}
+.tube-fill {
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.5),
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(14, 11, 29, 0.12)
+  );
+}
+
+.glass:has(input, select, textarea) {
+  --glass-card: var(--glass-form);
+  --glass-low: var(--glass-form);
+}
+
+/* Estado vacío: cristal cuando está suelto; transparente si ya está dentro de una tarjeta. */
+.glass-empty {
+  background: var(--glass-card);
+}
+.glass .glass-empty {
+  background: none;
+}
+
+/* Barras flotantes del celular: el contenido pasa por debajo. */
+.glass-bar {
+  background: var(--glass-bar);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Al cambiar de tema, los colores se funden en vez de saltar (sin afectar al resto). */
